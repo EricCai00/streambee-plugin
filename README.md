@@ -148,6 +148,15 @@ thing you need to do is to restore the `NuGet` dependencies so that you can star
 
 ## Usage
 
+The plugin also exposes MusicBee library files for on-device playback by compatible clients. The
+audio server uses the configured command port plus one (for example, `3000` and `3001`) and
+supports HTTP `GET`, `HEAD`, and single byte-range requests. It applies the same client-address
+filter as the command server and only serves paths in the current MusicBee library snapshot.
+
+When the firewall helper is used, it opens both adjacent ports in the existing MusicBee Remote
+rule. This stream endpoint is intended for trusted local networks; do not forward it to the public
+internet.
+
 While building and testing the application you need a network interface that will listen for incoming
 connections. This has to be in the same network as the one where the device you use to test is.
 

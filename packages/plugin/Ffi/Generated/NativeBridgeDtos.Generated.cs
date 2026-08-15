@@ -173,6 +173,7 @@ namespace MusicBeePlugin.Ffi
     {
         public string url { get; set; }
         public string name { get; set; }
+        public List<Track> tracks { get; set; }
     }
 
     public class RadioStation

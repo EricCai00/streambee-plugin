@@ -7,6 +7,7 @@ using MusicBeePlugin.Models;
 using MusicBeePlugin.Logging;
 using MusicBeePlugin.Ffi;
 using MusicBeePlugin.Settings;
+using MusicBeePlugin.Streaming;
 
 namespace MusicBeePlugin.Host
 {
@@ -23,6 +24,7 @@ namespace MusicBeePlugin.Host
         private readonly UserSettingsService _userSettings;
         private readonly ISystemOperations _system;
         private readonly IPluginLogger _logger;
+        private readonly AudioStreamServer _audioStreamServer;
         private bool _disposed;
 
         public PluginHost(Plugin.MusicBeeApiInterface api, string storagePath, Version version)
@@ -39,6 +41,7 @@ namespace MusicBeePlugin.Host
             var track = new TrackDataProvider(api);
             var playlist = new PlaylistDataProvider(api);
             var library = new LibraryDataProvider(api);
+            _audioStreamServer = new AudioStreamServer(library, _logger);
 
             // Settings are Rust-owned; C# caches only the few the host reads
             // (search source, version, storage path), refreshed from the core
@@ -69,6 +72,7 @@ namespace MusicBeePlugin.Host
             _bridge.SetLogLevel(settings.log_level);
 
             _bridge.StartNetworking();
+            _audioStreamServer.Start(StreamPort(settings.port), settings);
 
             // The Rust core owns the album cover cache end to end: it warms up and
             // builds it when networking starts and serves every cover query. The
@@ -151,7 +155,10 @@ namespace MusicBeePlugin.Host
 
             // Only a port or address-filter change needs the listener rebound.
             if (NeedsRestart(current, updated))
+            {
                 _bridge.Reload();
+                _audioStreamServer.Start(StreamPort(updated.port), updated);
+            }
 
             return true;
         }
@@ -161,8 +168,14 @@ namespace MusicBeePlugin.Host
             if (_disposed) return;
             _disposed = true;
             _bridge.StopNetworking();
+            _audioStreamServer.Dispose();
             _bridge.Dispose();
         }
+
+        /// <summary>Refresh the set of local files the stream server is allowed to expose.</summary>
+        public void RefreshStreamLibrary() => _audioStreamServer.RefreshLibrary();
+
+        private static int StreamPort(int commandPort) => commandPort < ushort.MaxValue ? commandPort + 1 : -1;
 
         /// <summary>
         ///     Mirror the Rust-owned settings into the C# read-cache so the parts

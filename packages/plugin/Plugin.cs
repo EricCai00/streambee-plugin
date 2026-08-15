@@ -277,16 +277,18 @@ namespace MusicBeePlugin
                     coreType = FfiGen.NotificationType.NowPlayingListChanged;
                     break;
                 case NotificationType.FileAddedToLibrary:
-                // Tag edits (artwork included) and deletions change the library
-                // exactly like an add from the core's view: nudge the Scanner to
-                // run a metadata + cover delta. Mapped to the same core
-                // notification so no extra FFI variant is needed.
-                case NotificationType.TagsChanged:
                 case NotificationType.FileDeleted:
+                    coreType = FfiGen.NotificationType.FileAddedToLibrary;
+                    _host.RefreshStreamLibrary();
+                    break;
+                // Tag edits (artwork included) change cached metadata but do not
+                // change whether a path is allowed by the stream server.
+                case NotificationType.TagsChanged:
                     coreType = FfiGen.NotificationType.FileAddedToLibrary;
                     break;
                 case NotificationType.LibrarySwitched:
                     coreType = FfiGen.NotificationType.LibrarySwitched;
+                    _host.RefreshStreamLibrary();
                     break;
                 default:
                     return;

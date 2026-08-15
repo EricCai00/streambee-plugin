@@ -126,14 +126,19 @@ fn run(args: &[String]) -> Result<u8, String> {
 
 #[cfg(windows)]
 fn run_firewall(port: u16) -> u8 {
-    use firewall::{ensure_rule, RULE_NAME};
+    use firewall::{ensure_rule_ports, RULE_NAME};
 
     let policy = match firewall::com::ComPolicy::new() {
         Ok(policy) => policy,
         Err(e) => return report(e),
     };
 
-    match ensure_rule(&policy, RULE_NAME, port) {
+    let ports = if port < u16::MAX {
+        format!("{port},{}", port + 1)
+    } else {
+        port.to_string()
+    };
+    match ensure_rule_ports(&policy, RULE_NAME, &ports) {
         Ok(report) => {
             println!("mbrc-helper: port {port}: {report}");
             EXIT_OK

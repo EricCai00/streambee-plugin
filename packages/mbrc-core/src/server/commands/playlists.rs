@@ -29,6 +29,7 @@ mod tests {
                 data: vec![Playlist {
                     url: "playlist://x".into(),
                     name: "X".into(),
+                    tracks: Vec::new(),
                 }],
                 ..Default::default()
             },

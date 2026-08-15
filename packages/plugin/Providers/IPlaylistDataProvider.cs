@@ -75,5 +75,11 @@ namespace MusicBeePlugin.Providers
         ///     Uses yield return for streaming results and proper query cleanup.
         /// </summary>
         IEnumerable<Playlist> GetPlaylists();
+
+        /// <summary>
+        ///     Gets the library tracks that belong to a playlist, preserving
+        ///     the order returned by MusicBee.
+        /// </summary>
+        List<Track> GetPlaylistTracks(string playlistUrl);
     }
 }

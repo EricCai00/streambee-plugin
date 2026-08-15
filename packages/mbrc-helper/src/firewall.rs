@@ -125,11 +125,24 @@ pub trait FirewallPolicy {
 /// why. Idempotent by design: running it twice with the same port is a no-op the
 /// second time apart from rewriting an identical port list.
 pub fn ensure_rule<P: FirewallPolicy>(policy: &P, name: &str, port: u16) -> Result<Report> {
+    ensure_rule_ports(policy, name, &port.to_string())
+}
+
+/// Create or update a rule with a comma-separated list of local ports.
+/// The plugin uses this to open the command port and its adjacent audio stream
+/// port under the same existing firewall rule.
+pub fn ensure_rule_ports<P: FirewallPolicy>(
+    policy: &P,
+    name: &str,
+    ports: &str,
+) -> Result<Report> {
     // Diagnostic only, and explicitly not a gate: a firewall whose state cannot
     // be read is still a firewall that needs the rule.
     let firewall_active = policy.is_enabled().ok();
 
-    let ports = port.to_string();
+    if ports.trim().is_empty() {
+        return Err(Error::Com("port list is empty".into()));
+    }
     // Match on the exact name, as the C# `x.Name == ruleName` did. Firewall
     // rule names are case-preserving and users can create their own, so this
     // stays an ordinal comparison rather than a case-insensitive one.
@@ -137,11 +150,11 @@ pub fn ensure_rule<P: FirewallPolicy>(policy: &P, name: &str, port: u16) -> Resu
 
     let outcome = match existing {
         Some((_, rule)) => {
-            policy.set_local_ports(&rule, &ports)?;
+            policy.set_local_ports(&rule, ports)?;
             Outcome::Updated
         }
         None => {
-            policy.add_rule(name, &ports)?;
+            policy.add_rule(name, ports)?;
             Outcome::Created
         }
     };
@@ -270,6 +283,22 @@ mod tests {
         assert_eq!(
             policy.updated.borrow().as_slice(),
             &[(RULE_NAME.to_string(), "3001".to_string())]
+        );
+    }
+
+    #[test]
+    fn writes_command_and_audio_ports_as_one_rule() {
+        let policy = FakePolicy {
+            enabled: true,
+            ..Default::default()
+        };
+
+        let report = ensure_rule_ports(&policy, RULE_NAME, "3000,3001").unwrap();
+
+        assert_eq!(report.outcome, Outcome::Created);
+        assert_eq!(
+            policy.added.borrow().as_slice(),
+            &[(RULE_NAME.to_string(), "3000,3001".to_string())]
         );
     }
 

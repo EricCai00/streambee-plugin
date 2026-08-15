@@ -345,6 +345,8 @@ pub struct Playlist {
     pub url: String,
     #[serde(default)]
     pub name: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tracks: Vec<Track>,
 }
 
 /// A radio station (`radiostations` item).

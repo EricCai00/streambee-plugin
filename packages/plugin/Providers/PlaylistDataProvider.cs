@@ -2,6 +2,7 @@
 using MusicBeePlugin.Providers;
 using MusicBeePlugin.Models;
 using MusicBeePlugin.Ffi;
+using MusicBeePlugin.Ffi.Generated;
 
 namespace MusicBeePlugin.Providers
 {
@@ -139,9 +140,24 @@ namespace MusicBeePlugin.Providers
                 yield return new Playlist
                 {
                     name = name ?? string.Empty,
-                    url = url ?? string.Empty
+                    url = url ?? string.Empty,
+                    tracks = GetPlaylistTracks(url)
                 };
             }
+        }
+
+        public List<Track> GetPlaylistTracks(string playlistUrl)
+        {
+            if (string.IsNullOrEmpty(playlistUrl))
+                return new List<Track>();
+
+            if (_api.Playlist_QueryFilesEx == null ||
+                !_api.Playlist_QueryFilesEx(playlistUrl, out var files) || files == null)
+                return new List<Track>();
+
+            // Reuse the library provider's tag mapping so playlist tracks have
+            // exactly the same metadata shape as normal library browse tracks.
+            return new LibraryDataProvider(_api).GetTracksForPaths(files);
         }
 
         #endregion
