@@ -241,7 +241,7 @@ Releases are automated via GitHub Actions when a version tag is pushed.
 The version is centralized in `Directory.Build.props`:
 
 ```xml
-<VersionPrefix>1.5.0</VersionPrefix>
+<VersionPrefix>2.0.0</VersionPrefix>
 ```
 
 Every shipped component inherits this version automatically: the C# assemblies
@@ -257,19 +257,19 @@ nightlies carry their full suffixed version.
 3. **Commit the changes:**
    ```bash
    git add Directory.Build.props CHANGELOG.md
-   git commit -m "chore: bump version to 1.5.0"
+   git commit -m "chore: bump version to 2.0.0"
    git push
    ```
 4. **Create and push a tag:**
    ```bash
-   git tag v1.5.0
-   git push origin v1.5.0
+   git tag v2.0.0
+   git push origin v2.0.0
    ```
 
 The CI pipeline will automatically:
 - Build the plugin with the tagged version
-- Create the NSIS installer (`musicbee_remote_1.5.0.exe`)
-- Create the ZIP archive (`musicbee_remote_1.5.0.zip`)
+- Create the NSIS installer (`musicbee_remote_2.0.0.exe`)
+- Create the ZIP archive (`musicbee_remote_2.0.0.zip`)
 - Generate SHA512 checksums
 - Create build provenance attestations
 - Publish a GitHub Release with all artifacts
@@ -277,7 +277,7 @@ The CI pipeline will automatically:
 ### Development Builds
 
 Commits to `main` branch produce development builds with version suffix:
-- Example: `1.5.0-nightly.123` (where 123 is the build number)
+- Example: `2.0.0-nightly.123` (where 123 is the build number)
 
 These are available as workflow artifacts but not published as releases.
 

@@ -42,6 +42,7 @@ fn track() -> Track {
         album: "Album".into(),
         album_artist: "AlbumArtist".into(),
         genre: "Rock".into(),
+        year: "2026".into(),
     }
 }
 
@@ -357,6 +358,7 @@ impl Providers for FixtureProviders {
             data: vec![Playlist {
                 url: "playlist://x".into(),
                 name: "X".into(),
+                tracks: Vec::new(),
             }],
         })
     }

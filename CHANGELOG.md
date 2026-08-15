@@ -2,6 +2,16 @@ Change Log
 ---------
 # Versions
 
+## 2.0.0 - 2026/08/16
+### Added
+- Adds the streaming data path used by StreamBee to play MusicBee library tracks on the Android device.
+- Adds track year metadata to library responses so clients can sort albums and tracks by year.
+- Adds on-demand track lyrics and favorite-state operations for local playback.
+
+### Changed
+- Extends the library and cover services to support the on-device playback workflow while preserving MusicBee remote-control behavior for other clients.
+- Updates the generated native bridge DTOs and protocol track payload with the optional `year` field.
+
 ## 1.4.1 - 2021/06/12
 ### Changed
 - Introduces state persistence for the cover caching mechanism to improve performance.

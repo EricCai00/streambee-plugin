@@ -127,6 +127,7 @@ namespace MusicBeePlugin.Ffi
         public string album { get; set; }
         public string album_artist { get; set; }
         public string genre { get; set; }
+        public string year { get; set; }
     }
 
     public class AlbumCover

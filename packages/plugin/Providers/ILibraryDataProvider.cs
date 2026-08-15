@@ -91,6 +91,18 @@ namespace MusicBeePlugin.Providers
         /// <returns>Artwork byte array</returns>
         byte[] GetArtworkDataForTrack(string trackPath);
 
+        /// <summary>Returns whether a library track is loved in MusicBee/Last.fm.</summary>
+        bool IsTrackLoved(string trackPath);
+
+        /// <summary>Updates the MusicBee/Last.fm loved state for a library track.</summary>
+        bool SetTrackLoved(string trackPath, bool loved);
+
+        /// <summary>
+        ///     Gets embedded or downloaded lyrics for a library track without
+        ///     changing MusicBee's current playback item.
+        /// </summary>
+        string GetLyricsForTrack(string trackPath);
+
         // Album Cover Cache Support
 
         /// <summary>

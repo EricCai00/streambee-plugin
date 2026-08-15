@@ -257,6 +257,8 @@ pub struct Track {
     pub album_artist: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub genre: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub year: String,
 }
 
 /// Single-cover response (`libraryalbumcover`). Field order matches the shipped

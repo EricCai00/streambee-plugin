@@ -185,21 +185,34 @@ namespace MusicBeePlugin.Streaming
                             return;
                         }
 
-                        if (!string.Equals(request.Method, "GET", StringComparison.Ordinal) &&
-                            !string.Equals(request.Method, "HEAD", StringComparison.Ordinal))
-                        {
-                            WriteError(stream, 405, "Method Not Allowed", "Allow: GET, HEAD\r\n");
-                            return;
-                        }
-
-                        const string prefix = "/audio/";
-                        if (!request.Target.StartsWith(prefix, StringComparison.Ordinal))
+                        const string audioPrefix = "/audio/";
+                        const string lyricsPrefix = "/lyrics/";
+                        const string coverPrefix = "/cover/";
+                        const string favoritePrefix = "/favorite/";
+                        var requestPath = request.Target.Split('?')[0];
+                        var isAudio = requestPath.StartsWith(audioPrefix, StringComparison.Ordinal);
+                        var isLyrics = requestPath.StartsWith(lyricsPrefix, StringComparison.Ordinal);
+                        var isCover = requestPath.StartsWith(coverPrefix, StringComparison.Ordinal);
+                        var isFavorite = requestPath.StartsWith(favoritePrefix, StringComparison.Ordinal);
+                        if (!isAudio && !isLyrics && !isCover && !isFavorite)
                         {
                             WriteError(stream, 404, "Not Found");
                             return;
                         }
 
-                        var encoded = request.Target.Substring(prefix.Length).Split('?')[0];
+                        var isRead = string.Equals(request.Method, "GET", StringComparison.Ordinal) ||
+                                     string.Equals(request.Method, "HEAD", StringComparison.Ordinal);
+                        var isFavoriteWrite = isFavorite &&
+                                              string.Equals(request.Method, "PUT", StringComparison.Ordinal);
+                        if (!isRead && !isFavoriteWrite)
+                        {
+                            WriteError(stream, 405, "Method Not Allowed", "Allow: GET, HEAD, PUT\r\n");
+                            return;
+                        }
+
+                        var prefix = isAudio ? audioPrefix : isLyrics ? lyricsPrefix :
+                            isCover ? coverPrefix : favoritePrefix;
+                        var encoded = requestPath.Substring(prefix.Length);
                         var path = DecodePath(encoded);
                         if (path == null || !IsLibraryPath(path))
                         {
@@ -207,7 +220,14 @@ namespace MusicBeePlugin.Streaming
                             return;
                         }
 
-                        ServeFile(stream, request, path);
+                        if (isAudio)
+                            ServeFile(stream, request, path);
+                        else if (isLyrics)
+                            ServeLyrics(stream, request, path);
+                        else if (isCover)
+                            ServeArtwork(stream, request, path);
+                        else
+                            ServeFavorite(stream, request, path);
                     }
                 }
                 catch (IOException ex)
@@ -297,6 +317,103 @@ namespace MusicBeePlugin.Streaming
                     remaining -= read;
                 }
             }
+        }
+
+        private void ServeLyrics(Stream output, HttpRequest request, string path)
+        {
+            var lyrics = _library.GetLyricsForTrack(path) ?? string.Empty;
+            if (lyrics.Length == 0)
+            {
+                WriteError(output, 404, "Not Found");
+                return;
+            }
+
+            var body = Encoding.UTF8.GetBytes(lyrics);
+            WriteAscii(output,
+                "HTTP/1.1 200 OK\r\n" +
+                "Connection: close\r\n" +
+                "Content-Type: text/plain; charset=utf-8\r\n" +
+                "Content-Length: " + body.Length.ToString(CultureInfo.InvariantCulture) + "\r\n\r\n");
+            if (!string.Equals(request.Method, "HEAD", StringComparison.Ordinal))
+                output.Write(body, 0, body.Length);
+        }
+
+        private void ServeArtwork(Stream output, HttpRequest request, string path)
+        {
+            var body = _library.GetArtworkDataForTrack(path) ?? Array.Empty<byte>();
+            if (body.Length == 0)
+            {
+                WriteError(output, 404, "Not Found");
+                return;
+            }
+
+            WriteAscii(output,
+                "HTTP/1.1 200 OK\r\n" +
+                "Connection: close\r\n" +
+                "Cache-Control: private, max-age=3600\r\n" +
+                "Content-Type: " + ArtworkContentType(body) + "\r\n" +
+                "Content-Length: " + body.Length.ToString(CultureInfo.InvariantCulture) + "\r\n\r\n");
+            if (!string.Equals(request.Method, "HEAD", StringComparison.Ordinal))
+                output.Write(body, 0, body.Length);
+        }
+
+        private void ServeFavorite(Stream output, HttpRequest request, string path)
+        {
+            if (string.Equals(request.Method, "PUT", StringComparison.Ordinal))
+            {
+                if (!TryGetBooleanQueryValue(request.Target, "loved", out var loved))
+                {
+                    WriteError(output, 400, "Bad Request");
+                    return;
+                }
+
+                if (!_library.SetTrackLoved(path, loved))
+                {
+                    WriteError(output, 500, "Internal Server Error");
+                    return;
+                }
+            }
+
+            var body = Encoding.ASCII.GetBytes(_library.IsTrackLoved(path) ? "loved" : "normal");
+            WriteAscii(output,
+                "HTTP/1.1 200 OK\r\n" +
+                "Connection: close\r\n" +
+                "Cache-Control: no-store\r\n" +
+                "Content-Type: text/plain; charset=us-ascii\r\n" +
+                "Content-Length: " + body.Length.ToString(CultureInfo.InvariantCulture) + "\r\n\r\n");
+            if (!string.Equals(request.Method, "HEAD", StringComparison.Ordinal))
+                output.Write(body, 0, body.Length);
+        }
+
+        private static bool TryGetBooleanQueryValue(string target, string name, out bool value)
+        {
+            value = false;
+            var queryStart = target.IndexOf('?');
+            if (queryStart < 0 || queryStart == target.Length - 1)
+                return false;
+
+            foreach (var item in target.Substring(queryStart + 1).Split('&'))
+            {
+                var parts = item.Split(new[] { '=' }, 2);
+                if (parts.Length == 2 && string.Equals(parts[0], name, StringComparison.OrdinalIgnoreCase))
+                    return bool.TryParse(parts[1], out value);
+            }
+
+            return false;
+        }
+
+        private static string ArtworkContentType(byte[] data)
+        {
+            if (data.Length >= 3 && data[0] == 0xff && data[1] == 0xd8 && data[2] == 0xff)
+                return "image/jpeg";
+            if (data.Length >= 8 && data[0] == 0x89 && data[1] == 0x50 && data[2] == 0x4e && data[3] == 0x47)
+                return "image/png";
+            if (data.Length >= 6 && data[0] == 0x47 && data[1] == 0x49 && data[2] == 0x46)
+                return "image/gif";
+            if (data.Length >= 12 && data[0] == 0x52 && data[1] == 0x49 && data[2] == 0x46 &&
+                data[8] == 0x57 && data[9] == 0x45 && data[10] == 0x42 && data[11] == 0x50)
+                return "image/webp";
+            return "application/octet-stream";
         }
 
         internal static bool TryParseRange(string value, long fileLength, out long start, out long end)

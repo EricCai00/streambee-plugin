@@ -29,7 +29,7 @@ namespace MusicBeePlugin.Providers
         {
             Plugin.MetaDataType.Artist, Plugin.MetaDataType.TrackTitle, Plugin.MetaDataType.Album,
             Plugin.MetaDataType.AlbumArtist, Plugin.MetaDataType.Genre,
-            Plugin.MetaDataType.TrackNo, Plugin.MetaDataType.DiscNo,
+            Plugin.MetaDataType.TrackNo, Plugin.MetaDataType.DiscNo, Plugin.MetaDataType.Year,
         };
 
         private static readonly Plugin.MetaDataType[] AlbumTrackFields =
@@ -193,6 +193,7 @@ namespace MusicBeePlugin.Providers
                     genre = Tag(tags, 4).Cleanup(),
                     trackno = ParseTag(tags, 5),
                     disc = ParseTag(tags, 6),
+                    year = Tag(tags, 7).Cleanup(),
                     src = currentTrack
                 };
             }
@@ -322,6 +323,40 @@ namespace MusicBeePlugin.Providers
             return data;
         }
 
+        public bool IsTrackLoved(string trackPath)
+        {
+            if (string.IsNullOrWhiteSpace(trackPath))
+                return false;
+
+            var value = _api.Library_GetFileTag(trackPath, Plugin.MetaDataType.RatingLove) ?? string.Empty;
+            return value.Equals("L", StringComparison.Ordinal) ||
+                   value.Equals("Llfm", StringComparison.Ordinal);
+        }
+
+        public bool SetTrackLoved(string trackPath, bool loved)
+        {
+            if (string.IsNullOrWhiteSpace(trackPath))
+                return false;
+
+            return _api.Library_SetFileTag(
+                trackPath,
+                Plugin.MetaDataType.RatingLove,
+                loved ? "Llfm" : "lfm"
+            );
+        }
+
+        public string GetLyricsForTrack(string trackPath)
+        {
+            if (string.IsNullOrWhiteSpace(trackPath))
+                return string.Empty;
+
+            var lyrics = _api.Library_GetLyrics(trackPath, Plugin.LyricsType.UnSynchronised);
+            if (!string.IsNullOrEmpty(lyrics))
+                return lyrics;
+
+            return _api.Library_GetLyrics(trackPath, Plugin.LyricsType.Synchronised) ?? string.Empty;
+        }
+
         #endregion
 
         #region Album Cover Cache Support
@@ -434,6 +469,7 @@ namespace MusicBeePlugin.Providers
                     genre = Tag(tags, 4).Cleanup(),
                     trackno = ParseTag(tags, 5),
                     disc = ParseTag(tags, 6),
+                    year = Tag(tags, 7).Cleanup(),
                     src = path,
                 });
             }
