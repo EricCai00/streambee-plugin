@@ -117,6 +117,14 @@ namespace MusicBeePlugin.Providers
         bool SetScrobble(bool enabled);
 
         /// <summary>
+        ///     Records a qualifying playback performed by the Android app.
+        /// </summary>
+        /// <param name="path">MusicBee library file path.</param>
+        /// <param name="scrobble">Whether this play should also be sent to Last.fm.</param>
+        /// <returns>True if MusicBee accepted the playback statistic.</returns>
+        bool RecordAppPlayback(string path, bool scrobble);
+
+        /// <summary>
         ///     Sets AutoDJ mode enabled or disabled.
         /// </summary>
         /// <param name="enabled">True to start AutoDJ, false to stop</param>

@@ -136,7 +136,7 @@
     <value>"A valid port number is a number from 1 to 65535"</value>
   </data>
     <data name="new_version">
-        <value xml:space="preserve">There is a new Version of MusicBee Remote plugin</value>
+        <value xml:space="preserve">There is a new version of StreamBee Plugin</value>
     </data>
     <data name="InfoWindow_OpenLogButtonClick_Log_file_doesn_t_exist" xml:space="preserve">
     <value>Log file doesn't exist</value>

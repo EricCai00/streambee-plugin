@@ -87,7 +87,7 @@ namespace MusicBeePlugin.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to There is a new Version of MusicBee Remote plugin.
+        ///   Looks up a localized string similar to There is a new version of StreamBee Plugin.
         /// </summary>
         internal static string new_version {
             get {

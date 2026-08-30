@@ -1,302 +1,180 @@
-[![CI](https://github.com/musicbeeremote/mbrc-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/musicbeeremote/mbrc-plugin/actions/workflows/ci.yml)
-[![Discord](https://img.shields.io/discord/420977901215678474.svg?style=popout)](https://discordapp.com/invite/rceTb57)
-
-<br/>
-<p align="center">
-    <a href="https://github.com/musicbeeremote/plugin">
-    <img src="docs/assets/logo.png" alt="Logo" width="80"   height="80" />
-    </a>
-
-<h3 align="center">MusicBee Remote (plugin)</h3>
-    <p align="center">
-        A Plugin for MusicBee that allows you to control it through the MusicBee Remote Android Application
-        <br/>
-        <a href="https://github.com/musicbeeremote/mbrc">Application</a>
-        <br/>
-        <br/>
-        <a href="https://mbrc.kelsos.net/help/">Help</a>
-        ·
-        <a href="http://getmusicbee.com/forum/index.php?topic=7221.new;topicseen#new">MusicBee Forum</a>
-        ·
-        <a href="https://github.com/musicbeeremote/mbrc-plugin/issues">Report Bug</a>
-        ·
-        <a href="https://github.com/musicbeeremote/mbrc-plugin/issues">Request Feature</a>
-    </p>
-</p>
-
-## Table of Contents
-
-* [About the Project](#about-the-project)
-  * [Built With](#built-with)
-  * [Project Structure](#project-structure)
-* [Installation](#installation)
-* [Getting Started](#getting-started)
-  * [Prerequisites](#prerequisites)
-* [Usage](#usage)
-* [Contributing](#contributing)
-* [Building](#building)
-* [Testing](#testing)
-* [Formatting](#formatting)
-* [Releasing](#releasing)
-* [License](#license)
-
-## About the Project
+[![CI](https://github.com/EricCai00/mbrc-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/EricCai00/mbrc-plugin/actions/workflows/ci.yml)
+[![License: GPL v3](https://img.shields.io/github/license/EricCai00/mbrc-plugin.svg)](LICENSE)
 
 <p align="center">
-    <a href="https://mbrc.kelsos.net">
-    <img src="docs/assets/screenshot.png" alt="Project Screenshot">
-    <a/>
+  <a href="https://github.com/EricCai00/mbrc-plugin">
+    <img src="docs/assets/logo.png" alt="StreamBee Plugin logo" width="88" height="88" />
+  </a>
 </p>
 
-The plugin is an essential part of [MusicBee Remote](https://github.com/musicbeeremote/). It acts as a bridge that allows
-the Android application to communicate with [MusicBee](http://getmusicbee.com/). The plugin exposes a socket server (TCP) that
-listens for incoming connections from the plugin.
+<h1 align="center">StreamBee Plugin</h1>
 
-It uses a text based protocol that is uses newline separated JSON messages. Those messages are then translated to
-calls of the MusicBee API.
+<p align="center">
+  The Windows-side companion for the
+  <a href="https://github.com/EricCai00/mbrc">StreamBee Android app</a>.
+  It exposes MusicBee remote control, library browsing, and secure-by-scope local audio streaming
+  to compatible clients on the same LAN.
+  <br />
+  <a href="https://github.com/EricCai00/mbrc-plugin/releases"><strong>Releases</strong></a>
+  ·
+  <a href="https://github.com/EricCai00/mbrc-plugin/issues">Report an issue</a>
+  ·
+  <a href="docs/protocol.md">Protocol reference</a>
+</p>
 
-### Built With
+This repository is a community fork of
+[MusicBee Remote Plugin](https://github.com/musicbeeremote/mbrc-plugin). The plugin remains
+compatible with the established newline-delimited JSON protocol while adding the services needed
+for StreamBee's on-device playback mode.
 
-The plugin core is written in Rust; the C# side is a thin shim over MusicBee's
-plugin API.
+## What it does
 
-* [serde](https://serde.rs/) / [serde_json](https://github.com/serde-rs/json) - wire codec
-* [tokio](https://tokio.rs/) - the socket server and its per-connection tasks
-* [redb](https://github.com/cberner/redb) - embedded store for the library and cover caches
-* [MessagePack-CSharp](https://github.com/MessagePack-CSharp/MessagePack-CSharp) - FFI DTO serialization
-* [Costura.Fody](https://github.com/Fody/Costura) - embeds the managed dependencies into `mb_remote.dll`
-* [minisign-verify](https://github.com/jedisct1/rust-minisign-verify) - release manifest signatures
+- Runs the TCP command server used for MusicBee playback control, library browsing, queues,
+  playlists, ratings, outputs, discovery, and notifications.
+- Serves MusicBee library and playlist files to StreamBee over a companion HTTP endpoint on the
+  command port plus one.
+- Supports `GET`, `HEAD`, and single byte-range requests so Android Media3 can seek efficiently.
+- Restricts streaming to files present in the current MusicBee library or one of its playlists and
+  applies the same client-address filter as the command server.
+- Exposes track artwork, favorite state, lyrics, and completed-play reporting for phone playback.
+- Reports qualifying StreamBee plays back to MusicBee, updating Play Count and Last Played and
+  optionally using MusicBee's configured Last.fm account.
+- Returns synchronized, unsynchronized, cached, or provider-supplied lyrics without changing
+  MusicBee's current desktop track.
+- Includes MusicBee Genre Category metadata in library responses.
+- Handles playlist-only files and MP4/M4A content stored behind an ID3 header in an `.mp3` file.
 
-### Project Structure
+## StreamBee Plugin 2.1.0 highlights
 
-```
-mbrc-plugin/
-├── packages/
-│   ├── mbrc-core/      # Rust core (mbrc_core.dll): server, dispatch, caches, FFI
-│   ├── mbrc-wire/      # Wire codec and handshake
-│   ├── mbrc-discovery/ # UDP multicast discovery responder
-│   ├── mbrc-capture/   # Capture and fixture tooling
-│   ├── mbrc-release/   # Release manifest parsing, signature verification
-│   ├── mbrc-helper/    # Elevated helper exe: firewall rule, staged update apply
-│   └── plugin/         # MusicBee plugin (mb_remote.dll): entry point, API callbacks
-├── tests/
-│   ├── csharp/         # xUnit suite for the C# shim
-│   └── golden/         # Committed golden wire traces
-└── tools/
-    ├── mbrc-cli/       # Headless CLI: send, monitor, capture, replay
-    └── api-debugger/   # Protocol testing app (Tauri + Vue, standalone)
-```
+- Authorizes audio paths found only in MusicBee playlists and refreshes the stream allow-list with
+  library changes.
+- Adds asynchronous lyrics lookup through verified MusicBee lyrics-provider plugins, with polling
+  support for pending provider results.
+- Prefers synchronized lyrics, then unsynchronized lyrics, then MusicBee's provider/cache result.
+- Adds the `/played/` operation used by StreamBee playback history and optional Last.fm scrobbling.
+- Adds MusicBee Genre Category mappings to the `browsegenres` response and versions the associated
+  cache key so upgrades cannot retain stale rows.
+- Improves range streaming, cover/favorite/lyrics endpoints, MIME detection, and malformed-path
+  isolation.
 
-The C# core was folded into the plugin project, so the managed side builds as a
-single `mb_remote.dll` with its NuGet dependencies embedded by Costura. The
-native `mbrc_core.dll` and `mbrc-helper.exe` are not embedded and ship
-side-by-side with it.
+## Requirements
+
+- Windows with MusicBee 3.1 or newer.
+- .NET Framework 4.8.
+- The [StreamBee Android app](https://github.com/EricCai00/mbrc/releases) on the same local network.
 
 ## Installation
 
-Download the latest version from [releases](https://github.com/musicbeeremote/mbrc-plugin/releases).
+### Installer
 
-### Installer (Recommended)
+When a packaged release is available:
 
-1. Download `musicbee_remote_x.x.x.exe`
-2. Run the installer
-3. The installer will automatically detect your MusicBee installation and install the plugin
-4. Restart MusicBee if it was running
+1. Download `musicbee_remote_X.Y.Z.exe` from
+   [Releases](https://github.com/EricCai00/mbrc-plugin/releases).
+2. Run the installer and let it detect MusicBee.
+3. Restart MusicBee.
+4. Confirm the plugin appears under **Edit > Preferences > Plugins**.
 
-**Note:** The installer requires MusicBee 3.1 or later.
+### Manual ZIP installation
 
-### Manual Installation (ZIP)
+1. Download and extract `musicbee_remote_X.Y.Z.zip`.
+2. Copy these files into the MusicBee `Plugins` directory:
+   - `mb_remote.dll`
+   - `mbrc_core.dll`
+   - `mbrc-helper.exe` (optional, used for firewall/update helper operations)
+3. Restart MusicBee.
 
-Use this method for the Microsoft Store version of MusicBee or if you prefer manual installation:
+Common plugin directories include:
 
-1. Download `musicbee_remote_x.x.x.zip`
-2. Extract the contents
-3. Copy **both** `mb_remote.dll` and `mbrc_core.dll` to your MusicBee Plugins folder:
-   - Regular installation: `C:\Program Files (x86)\MusicBee\Plugins\`
-   - Store version: `%LOCALAPPDATA%\Packages\...\LocalCache\Roaming\MusicBee\Plugins\`
+- Regular installation: `C:\Program Files (x86)\MusicBee\Plugins\`
+- Microsoft Store installation: the MusicBee package's LocalCache/Roaming `Plugins` directory
 
-   The plugin loads the native core at startup, so they must sit side by side.
-4. Optionally copy `mbrc-helper.exe` if you want the Windows Firewall rule added for you
-5. Restart MusicBee
+If the latest commit has not been packaged yet, build it from source using the instructions below.
 
-### Verify Installation
+## Network and security model
 
-After installation, the plugin should appear in MusicBee under `Edit > Preferences > Plugins`.
+The command server listens on the configured port, commonly `3000`. The audio and app-playback HTTP
+service listens on the following port, commonly `3001`. The firewall helper opens both adjacent
+ports when it updates the compatibility firewall rule.
 
-## Getting Started
+The HTTP service is intended for a trusted local network. It is not encrypted and has no independent
+login layer; access is limited by the configured client filter and the library/playlist path
+allow-list. **Do not expose or port-forward either port to the public internet.**
 
-As a developer there are a few steps you need to follow to get started:
+## Architecture
 
-### Prerequisites
-
-* [Visual Studio 2026 Community](https://visualstudio.microsoft.com/vs/community/) (2022 also supported)
-* [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) SDK
-* [MusicBee](http://getmusicbee.com/) installed (for testing)
-
-After getting the basic environment setup you just need to clone the project from command line:
-
-```bash
-git clone https://github.com/musicbeeremote/mbrc-plugin.git
+```text
+mbrc-plugin/
+├── packages/
+│   ├── mbrc-core/      Rust core: server, dispatch, caches, protocol, FFI
+│   ├── mbrc-wire/      Wire codec and handshake
+│   ├── mbrc-discovery/ UDP multicast discovery
+│   ├── mbrc-capture/   Capture and replay tooling
+│   ├── mbrc-release/   Signed update-manifest verification
+│   ├── mbrc-helper/    Firewall and staged-update helper
+│   └── plugin/         C# MusicBee API shim and audio HTTP service
+├── tests/
+│   ├── csharp/         xUnit tests for the MusicBee shim
+│   └── golden/         Committed protocol traces
+└── tools/
+    ├── mbrc-cli/       Headless protocol client
+    └── api-debugger/   Tauri/Vue protocol debugger
 ```
 
-or you could use your visual Git interface to clone the repository.
-
-### Installation
-
-After cloning the project you can go and open the `MBRC.sln` solution in `Visual Studio`. The first
-thing you need to do is to restore the `NuGet` dependencies so that you can start build the solution.
-
-## Usage
-
-The plugin also exposes MusicBee library files for on-device playback by compatible clients. The
-audio server uses the configured command port plus one (for example, `3000` and `3001`) and
-supports HTTP `GET`, `HEAD`, and single byte-range requests. It applies the same client-address
-filter as the command server and only serves paths in the current MusicBee library snapshot.
-
-When the firewall helper is used, it opens both adjacent ports in the existing MusicBee Remote
-rule. This stream endpoint is intended for trusted local networks; do not forward it to the public
-internet.
-
-While building and testing the application you need a network interface that will listen for incoming
-connections. This has to be in the same network as the one where the device you use to test is.
-
-If you are using a Windows Virtual Machine for development as I do, then you have to make sure that the
-virtual machine is using a `Bridged` connection, otherwise you might not be able to connect to the plugin.
-
-## Contributing
-
-Contributions are always welcome.
-The contribution guide should follow soon.
+The Rust core ships as `mbrc_core.dll`. The C# MusicBee shim and its managed dependencies are bundled
+into `mb_remote.dll` with Costura; the native core and helper remain side-by-side files.
 
 ## Building
 
-You can build the application using any of these methods:
+### Prerequisites
 
-**Visual Studio:**
-Open `MBRC.sln` and build the solution.
+- Visual Studio 2022 or newer with the .NET Framework 4.8 targeting pack and C++ build tools.
+- .NET SDK specified by `global.json`.
+- Rust toolchain specified by `rust-toolchain.toml`, including `i686-pc-windows-msvc`.
 
-**Command Line:**
-```bash
-dotnet build -c Release
-```
+### Commands
 
-**Build Script (Windows / PowerShell):**
 ```powershell
-.\build-msbuild.ps1                       # Release build (default)
-.\build-msbuild.ps1 -Configuration Debug  # Debug build
+# Full Rust + C# release build
+.\build.ps1
+
+# C# solution only
+.\build-msbuild.ps1
+
+# Debug build; also deploys to MusicBee when configured by the script
+.\build-msbuild.ps1 -Configuration Debug
 ```
 
-The build process:
-1. Builds the Rust core and helper for `i686-pc-windows-msvc`
-2. Compiles the plugin project into `mb_remote.dll`, with Costura embedding the
-   managed NuGet dependencies
-3. In Debug mode, copies `mb_remote.dll`, `mbrc_core.dll` and `mbrc-helper.exe`
-   to MusicBee's Plugins folder
-
-Note that `build-msbuild.ps1` builds only the C# solution. Use `.\build.ps1` for
-a full build of both halves.
-
-## Testing
-
-The C# suite uses xUnit:
-
 ```bash
+# C# tests
 dotnet test tests/csharp/MusicBeeRemote.Core.Tests.csproj
-```
 
-Note: these require Windows to run (net48 target framework).
-
-The Rust suites run for the target the plugin actually ships as:
-
-```bash
+# Rust tests for the shipping target
 cargo test --workspace --target i686-pc-windows-msvc
-```
 
-## Formatting
-
-The project uses [EditorConfig](https://editorconfig.org/) for consistent code formatting. Most IDEs support EditorConfig natively or via plugins.
-
-**Check formatting:**
-```bash
+# Formatting checks
 dotnet format --verify-no-changes
+cargo fmt --all -- --check
 ```
 
-**Apply formatting:**
-```bash
-dotnet format
-```
+## Versioning and releases
 
-**Key style rules:**
-- 4 spaces indentation for C# files
-- Braces on new lines (Allman style)
-- Sort `System` usings first
-- Use explicit types for built-in types, `var` when type is apparent
-
-## Releasing
-
-Releases are automated via GitHub Actions when a version tag is pushed.
-
-### Version Management
-
-The version is centralized in `Directory.Build.props`:
+The plugin has its own version history and does not need to match the Android app. Its release
+version is centralized in `Directory.Build.props`:
 
 ```xml
-<VersionPrefix>2.0.0</VersionPrefix>
+<VersionPrefix>2.1.0</VersionPrefix>
 ```
 
-Every shipped component inherits this version automatically: the C# assemblies
-through MSBuild, and `mbrc-helper.exe` through its `build.rs`, which reads the
-same `<VersionPrefix>` at compile time. Bumping it here is the only edit needed.
-CI may override the helper's stamp via the `MBRC_VERSION` environment variable so
-nightlies carry their full suffixed version.
+The C# assemblies and `mbrc-helper.exe` inherit that value. Tagged builds are packaged by GitHub
+Actions into an installer, ZIP archive, checksums, and signed release metadata. Before publishing a
+plugin release, update `Directory.Build.props` and `CHANGELOG.md`, commit, then create the matching
+`vX.Y.Z` tag.
 
-### Creating a Release
+## License and upstream
 
-1. **Update the version** in `Directory.Build.props`
-2. **Update `CHANGELOG.md`** with release notes
-3. **Commit the changes:**
-   ```bash
-   git add Directory.Build.props CHANGELOG.md
-   git commit -m "chore: bump version to 2.0.0"
-   git push
-   ```
-4. **Create and push a tag:**
-   ```bash
-   git tag v2.0.0
-   git push origin v2.0.0
-   ```
+The plugin is licensed under [GPLv3](LICENSE). StreamBee Plugin builds on the original MusicBee Remote
+Plugin by Konstantinos Paparas and its contributors; original copyright and license notices remain
+in the source tree.
 
-The CI pipeline will automatically:
-- Build the plugin with the tagged version
-- Create the NSIS installer (`musicbee_remote_2.0.0.exe`)
-- Create the ZIP archive (`musicbee_remote_2.0.0.zip`)
-- Generate SHA512 checksums
-- Create build provenance attestations
-- Publish a GitHub Release with all artifacts
-
-### Development Builds
-
-Commits to `main` branch produce development builds with version suffix:
-- Example: `2.0.0-nightly.123` (where 123 is the build number)
-
-These are available as workflow artifacts but not published as releases.
-
-## License
-
-The source code of the application is licensed under the [GPLv3](https://www.gnu.org/licenses/gpl.html) license. See `LICENSE` for more information
-
-    MusicBee Remote (Plugin for MusicBee)
-    Copyright (C) 2011-2026  Konstantinos Paparas
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+MusicBee is a separate product and is not affiliated with this repository.

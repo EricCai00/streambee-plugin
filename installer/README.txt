@@ -1,5 +1,5 @@
-MusicBee Remote Plugin
-======================
+StreamBee Plugin
+==================
 
 INSTALLATION
 ------------
@@ -36,6 +36,5 @@ REQUIREMENTS
 MORE INFORMATION
 ----------------
 
-Website: https://mbrc.kelsos.net
-GitHub:  https://github.com/musicbeeremote/mbrc-plugin
-Help:    https://mbrc.kelsos.net/help/
+GitHub:  https://github.com/EricCai00/mbrc-plugin
+Issues:  https://github.com/EricCai00/mbrc-plugin/issues

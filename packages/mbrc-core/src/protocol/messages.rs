@@ -216,6 +216,8 @@ pub struct GenreData {
     #[serde(default)]
     pub genre: String,
     #[serde(default)]
+    pub category: String,
+    #[serde(default)]
     pub count: i32,
 }
 

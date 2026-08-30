@@ -7,11 +7,11 @@ using System.Runtime.CompilerServices;
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
 
-[assembly: AssemblyTitle("MusicBee Remote: Plugin")]
-[assembly: AssemblyDescription("The server side plugin that enables MusicBee Remote to function")]
+[assembly: AssemblyTitle("StreamBee Plugin")]
+[assembly: AssemblyDescription("The MusicBee companion plugin for StreamBee")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Kelsos")]
-[assembly: AssemblyProduct("MusicBee Remote Control")]
+[assembly: AssemblyProduct("StreamBee Plugin")]
 [assembly: AssemblyCopyright("Copyright (C) 2011-2026 Konstantinos Paparas (kelsos)")]
 [assembly: AssemblyTrademark("kelsos")]
 [assembly: AssemblyCulture("")]

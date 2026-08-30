@@ -81,5 +81,11 @@ namespace MusicBeePlugin.Providers
         ///     the order returned by MusicBee.
         /// </summary>
         List<Track> GetPlaylistTracks(string playlistUrl);
+
+        /// <summary>
+        ///     Gets every local file referenced by a MusicBee playlist, including
+        ///     files that are not part of the Music library.
+        /// </summary>
+        List<string> GetAllPlaylistTrackPaths();
     }
 }

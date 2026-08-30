@@ -129,7 +129,7 @@ fn parse_notify(bytes: &[u8]) -> Option<Discovered> {
         .get("name")
         .and_then(|n| n.as_str())
         .filter(|s| !s.is_empty())
-        .unwrap_or("MusicBee Remote")
+        .unwrap_or("StreamBee Plugin")
         .to_string();
     Some(Discovered {
         address,
@@ -158,7 +158,7 @@ mod tests {
         let d =
             parse_notify(br#"{"context":"notify","address":"10.0.0.2"}"#).expect("should parse");
         assert_eq!(d.port, 3000);
-        assert_eq!(d.name, "MusicBee Remote");
+        assert_eq!(d.name, "StreamBee Plugin");
     }
 
     #[test]

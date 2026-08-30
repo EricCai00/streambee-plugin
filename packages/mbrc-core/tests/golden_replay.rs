@@ -220,6 +220,7 @@ impl Providers for FixtureProviders {
             total: 1,
             data: vec![GenreData {
                 genre: "Rock".into(),
+                category: "Rock & Pop".into(),
                 count: 5,
             }],
         })

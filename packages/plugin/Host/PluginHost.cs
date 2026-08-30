@@ -27,7 +27,11 @@ namespace MusicBeePlugin.Host
         private readonly AudioStreamServer _audioStreamServer;
         private bool _disposed;
 
-        public PluginHost(Plugin.MusicBeeApiInterface api, string storagePath, Version version)
+        public PluginHost(
+            Plugin.MusicBeeApiInterface api,
+            IntPtr apiInterfacePointer,
+            string storagePath,
+            Version version)
         {
             // All C# logs route through the Rust core's logger (one log file).
             // Pre-init logs fall back to mbrc-bootstrap.log in the same storage
@@ -41,7 +45,18 @@ namespace MusicBeePlugin.Host
             var track = new TrackDataProvider(api);
             var playlist = new PlaylistDataProvider(api);
             var library = new LibraryDataProvider(api);
-            _audioStreamServer = new AudioStreamServer(library, _logger);
+            var lyricsPlugins = new MusicBeeLyricsPluginProvider(
+                api,
+                apiInterfacePointer,
+                storagePath,
+                _logger);
+            _audioStreamServer = new AudioStreamServer(
+                library,
+                playlist,
+                track,
+                player,
+                _logger,
+                lyricsPlugins);
 
             // Settings are Rust-owned; C# caches only the few the host reads
             // (search source, version, storage path), refreshed from the core
@@ -172,7 +187,7 @@ namespace MusicBeePlugin.Host
             _bridge.Dispose();
         }
 
-        /// <summary>Refresh the set of local files the stream server is allowed to expose.</summary>
+        /// <summary>Refresh the library and playlist files the stream server may expose.</summary>
         public void RefreshStreamLibrary() => _audioStreamServer.RefreshLibrary();
 
         private static int StreamPort(int commandPort) => commandPort < ushort.MaxValue ? commandPort + 1 : -1;

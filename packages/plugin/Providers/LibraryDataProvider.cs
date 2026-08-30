@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Xml.Linq;
 using MusicBeePlugin.Providers;
 using MusicBeePlugin.Models;
 using MusicBeePlugin.Ffi;
@@ -76,6 +78,7 @@ namespace MusicBeePlugin.Providers
 
         public IEnumerable<GenreData> BrowseGenres(int offset = 0, int limit = 4000)
         {
+            var categoryMappings = LoadGenreCategoryMappings();
             if (!_api.Library_QueryLookupTable("genre", "count", null))
             {
                 _api.Library_QueryLookupTable(null, null, null);
@@ -90,9 +93,15 @@ namespace MusicBeePlugin.Providers
                     var genreInfo = entry.Split(NullSeparator, StringSplitOptions.None);
                     if (genreInfo.Length >= 2)
                     {
+                        var genre = genreInfo[0].Cleanup() ?? string.Empty;
+                        string category;
+                        if (!categoryMappings.TryGetValue(genre, out category))
+                            category = categoryMappings.Count == 0 ? string.Empty : "Uncategorized";
+
                         yield return new GenreData
                         {
-                            genre = genreInfo[0].Cleanup() ?? string.Empty,
+                            genre = genre,
+                            category = category,
                             count = int.Parse(genreInfo[1], CultureInfo.InvariantCulture),
                         };
                     }
@@ -235,6 +244,44 @@ namespace MusicBeePlugin.Providers
             }
         }
 
+        private Dictionary<string, string> LoadGenreCategoryMappings()
+        {
+            var mappings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                var storagePath = _api.Setting_GetPersistentStoragePath?.Invoke();
+                if (string.IsNullOrWhiteSpace(storagePath))
+                    return mappings;
+
+                var mappingPath = Path.Combine(storagePath, "GenreMapping.xml");
+                if (!File.Exists(mappingPath))
+                    return mappings;
+
+                var document = XDocument.Load(mappingPath, LoadOptions.None);
+                foreach (var element in document.Root?.Elements("Genre") ?? Enumerable.Empty<XElement>())
+                {
+                    var name = (string)element.Attribute("Name");
+                    var category = (string)element.Attribute("Category");
+                    if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(category))
+                        mappings[name] = category;
+                }
+            }
+            catch (IOException)
+            {
+                // MusicBee may be rewriting the mapping file during a library sync.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Fall back to uncategorized data if the host denies access.
+            }
+            catch (System.Xml.XmlException)
+            {
+                // A partial/corrupt mapping file must not break genre browsing.
+            }
+
+            return mappings;
+        }
+
         public List<AlbumData> GetArtistAlbums(string artist, SearchSource searchSource)
         {
             // Dedup by (albumArtist, album) and count the tracks per album. The
@@ -350,11 +397,17 @@ namespace MusicBeePlugin.Providers
             if (string.IsNullOrWhiteSpace(trackPath))
                 return string.Empty;
 
-            var lyrics = _api.Library_GetLyrics(trackPath, Plugin.LyricsType.UnSynchronised);
+            var lyrics = _api.Library_GetLyrics(trackPath, Plugin.LyricsType.Synchronised);
             if (!string.IsNullOrEmpty(lyrics))
                 return lyrics;
 
-            return _api.Library_GetLyrics(trackPath, Plugin.LyricsType.Synchronised) ?? string.Empty;
+            lyrics = _api.Library_GetLyrics(trackPath, Plugin.LyricsType.UnSynchronised);
+            if (!string.IsNullOrEmpty(lyrics))
+                return lyrics;
+
+            // MusicBee can expose lyrics supplied by a provider through the
+            // aggregate/default tag even when no lyrics were embedded in the file.
+            return _api.Library_GetLyrics(trackPath, Plugin.LyricsType.NotSpecified) ?? string.Empty;
         }
 
         #endregion

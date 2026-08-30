@@ -1959,9 +1959,13 @@ when unset):
 ```json
 {
   "genre": "string",
+  "category": "string",
   "count": 0
 }
 ```
+
+`category` is the MusicBee Genre Category assigned to the genre. It is an empty
+string when the running plugin or MusicBee library does not provide a category.
 
 #### ArtistData
 ```json

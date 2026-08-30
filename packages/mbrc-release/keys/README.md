@@ -14,6 +14,9 @@ never heard of it. So the spares ship from day one:
 - `release-2` and `release-3` are cold spares. Their private halves have never been
   on a networked machine and must stay that way, otherwise they are no safer than the
   key they would replace.
+- `streambee-release-1` is the active key for the EricCai00 StreamBee fork. Its
+  private half is stored in that fork's `release` GitHub environment; releases from
+  the fork are signed with this key instead of the upstream active key.
 
 To rotate, move the next key's private half into the `release` environment and
 re-point the signing step. No plugin change is needed: every shipped build already

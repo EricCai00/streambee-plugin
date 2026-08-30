@@ -3,12 +3,12 @@
 !include LogicLib.nsh
 !include FileFunc.nsh
 
-!define PLUGIN_NAME "MusicBee Remote"
+!define PLUGIN_NAME "StreamBee Plugin"
 !define PLUGIN_NAME_ALT "musicbee_remote"
 ; Version is set from environment variable during CI build
 !define PLUGIN_VERSION "$%PLUGIN_VERSION%"
 !define PLUGIN_PUBLISHER "Konstantinos Paparas (kelsos)"
-!define PLUGIN_WEBSITE "https://mbrc.kelsos.net"
+!define PLUGIN_WEBSITE "https://github.com/EricCai00/mbrc-plugin"
 
 !define MB_DIR_REGKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\MusicBee.exe"
 
@@ -40,7 +40,7 @@ VIAddVersionKey "FileVersion" "${PLUGIN_VERSION}"
 !insertmacro MUI_PAGE_INSTFILES
 
 !define MUI_ABORTWARNING
-!define MUI_FINISHPAGE_LINK "Visit MusicBee Remote website"
+!define MUI_FINISHPAGE_LINK "Visit the StreamBee Plugin repository"
 !define MUI_FINISHPAGE_LINK_LOCATION "${PLUGIN_WEBSITE}"
 
 !insertmacro MUI_PAGE_FINISH

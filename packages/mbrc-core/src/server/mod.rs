@@ -181,8 +181,8 @@ impl RebuildScope {
     }
     fn status_label(self) -> &'static str {
         match self {
-            Self::Metadata => "MusicBee Remote: Refreshing library metadata.",
-            Self::Covers | Self::Both => "MusicBee Remote: Caching album covers.",
+            Self::Metadata => "StreamBee Plugin: Refreshing library metadata.",
+            Self::Covers | Self::Both => "StreamBee Plugin: Caching album covers.",
         }
     }
 }
@@ -338,11 +338,11 @@ fn run_reconcile(core: &Core, scope: RebuildScope) {
 
     set_status(if scope.does_covers() {
         format!(
-            "MusicBee Remote: Done. {} album covers are now cached.",
+            "StreamBee Plugin: Done. {} album covers are now cached.",
             core.cover_store.cached_count()
         )
     } else {
-        "MusicBee Remote: Done. Library metadata refreshed.".to_string()
+        "StreamBee Plugin: Done. Library metadata refreshed.".to_string()
     });
     notify(false);
     core.end_reconcile();

@@ -1,9 +1,13 @@
 using System;
+using System.IO;
 using System.Net;
 using System.Text;
 using AwesomeAssertions;
+using MusicBeePlugin.Logging;
+using MusicBeePlugin.Providers;
 using MusicBeePlugin.Settings;
 using MusicBeePlugin.Streaming;
+using NSubstitute;
 using Xunit;
 
 namespace MusicBeeRemote.Core.Tests.Streaming
@@ -45,6 +49,53 @@ namespace MusicBeeRemote.Core.Tests.Streaming
         }
 
         [Fact]
+        public void DetectPlayableOffset_Id3WrappedMp4_SkipsTagAndCorrectsContentType()
+        {
+            var data = new byte[42];
+            data[0] = (byte)'I';
+            data[1] = (byte)'D';
+            data[2] = (byte)'3';
+            data[3] = 4;
+            data[9] = 4;
+            data[14] = 0;
+            data[15] = 0;
+            data[16] = 0;
+            data[17] = 28;
+            data[18] = (byte)'f';
+            data[19] = (byte)'t';
+            data[20] = (byte)'y';
+            data[21] = (byte)'p';
+
+            using (var stream = new MemoryStream(data))
+            {
+                AudioStreamServer.DetectPlayableOffset(stream, "track.mp3", out var contentType)
+                    .Should().Be(14);
+                contentType.Should().Be("audio/mp4");
+                stream.Position.Should().Be(0);
+            }
+        }
+
+        [Fact]
+        public void DetectPlayableOffset_RegularId3Mp3_KeepsOriginalStream()
+        {
+            var data = new byte[32];
+            data[0] = (byte)'I';
+            data[1] = (byte)'D';
+            data[2] = (byte)'3';
+            data[3] = 3;
+            data[9] = 4;
+            data[14] = 0xff;
+            data[15] = 0xfb;
+
+            using (var stream = new MemoryStream(data))
+            {
+                AudioStreamServer.DetectPlayableOffset(stream, "track.mp3", out var contentType)
+                    .Should().Be(0);
+                contentType.Should().Be("audio/mpeg");
+            }
+        }
+
+        [Fact]
         public void IsClientAllowed_SpecificMode_UsesConfiguredAddress()
         {
             var settings = new CoreSettings
@@ -57,6 +108,97 @@ namespace MusicBeeRemote.Core.Tests.Streaming
                 .Should().BeTrue();
             AudioStreamServer.IsClientAllowed(IPAddress.Parse("192.168.1.21"), settings)
                 .Should().BeFalse();
+        }
+
+        [Fact]
+        public void ResolveLyrics_CurrentTrack_UsesMusicBeeProviderLyrics()
+        {
+            const string path = @"D:\Music\song.flac";
+            var library = Substitute.For<ILibraryDataProvider>();
+            var track = Substitute.For<ITrackDataProvider>();
+            library.GetLyricsForTrack(path).Returns(string.Empty);
+            track.GetNowPlayingFileUrl().Returns(path.ToLowerInvariant());
+            track.GetNowPlayingLyrics().Returns("[00:01.00]Downloaded line");
+
+            using (var server = CreateServer(library, track))
+            {
+                server.ResolveLyrics(path, out var pending)
+                    .Should().Be("[00:01.00]Downloaded line");
+                pending.Should().BeFalse();
+            }
+        }
+
+        [Fact]
+        public void ResolveLyrics_CurrentTrackDownloadPending_AsksClientToRetry()
+        {
+            const string path = @"D:\Music\song.flac";
+            var library = Substitute.For<ILibraryDataProvider>();
+            var track = Substitute.For<ITrackDataProvider>();
+            library.GetLyricsForTrack(path).Returns(string.Empty);
+            track.GetNowPlayingFileUrl().Returns(path);
+            track.GetNowPlayingLyrics().Returns(string.Empty);
+
+            using (var server = CreateServer(library, track))
+            {
+                server.ResolveLyrics(path, out var pending).Should().BeEmpty();
+                pending.Should().BeTrue();
+            }
+        }
+
+        [Fact]
+        public void ResolveLyrics_AppOnlyTrack_UsesLyricsPluginWithoutChangingNowPlaying()
+        {
+            const string path = @"D:\Music\app-song.flac";
+            var library = Substitute.For<ILibraryDataProvider>();
+            var track = Substitute.For<ITrackDataProvider>();
+            var lyricsPlugins = Substitute.For<ILyricsPluginProvider>();
+            library.GetLyricsForTrack(path).Returns(string.Empty);
+            track.GetNowPlayingFileUrl().Returns(@"D:\Music\computer-song.flac");
+            lyricsPlugins.GetLyricsForTrack(path).Returns(
+                new LyricsPluginLookup("[00:01.00]App song line", false));
+
+            using (var server = CreateServer(library, track, lyricsPlugins))
+            {
+                server.ResolveLyrics(path, out var pending)
+                    .Should().Be("[00:01.00]App song line");
+                pending.Should().BeFalse();
+            }
+
+            track.DidNotReceive().GetNowPlayingLyrics();
+        }
+
+        [Fact]
+        public void ResolveLyrics_AppOnlyTrackLookupPending_AsksClientToRetry()
+        {
+            const string path = @"D:\Music\app-song.flac";
+            var library = Substitute.For<ILibraryDataProvider>();
+            var track = Substitute.For<ITrackDataProvider>();
+            var lyricsPlugins = Substitute.For<ILyricsPluginProvider>();
+            library.GetLyricsForTrack(path).Returns(string.Empty);
+            track.GetNowPlayingFileUrl().Returns(@"D:\Music\computer-song.flac");
+            lyricsPlugins.GetLyricsForTrack(path).Returns(LyricsPluginLookup.Pending);
+
+            using (var server = CreateServer(library, track, lyricsPlugins))
+            {
+                server.ResolveLyrics(path, out var pending).Should().BeEmpty();
+                pending.Should().BeTrue();
+            }
+
+            track.DidNotReceive().GetNowPlayingLyrics();
+        }
+
+        private static AudioStreamServer CreateServer(
+            ILibraryDataProvider library,
+            ITrackDataProvider track,
+            ILyricsPluginProvider lyricsPlugins = null)
+        {
+            return new AudioStreamServer(
+                library,
+                Substitute.For<IPlaylistDataProvider>(),
+                track,
+                Substitute.For<IPlayerDataProvider>(),
+                Substitute.For<IPluginLogger>(),
+                lyricsPlugins);
         }
     }
 }

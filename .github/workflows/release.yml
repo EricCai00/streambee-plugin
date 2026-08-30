@@ -111,7 +111,7 @@ jobs:
             -S -s "$key" \
             -m build/dist/manifest.json \
             -x build/dist/manifest.json.minisig \
-            -t "MusicBee Remote $VERSION"
+            -t "StreamBee Plugin $VERSION"
 
       # Verifying with the committed public key catches a mismatched
       # MINISIGN_SECRET_KEY here rather than on every user's machine after the
@@ -157,6 +157,7 @@ jobs:
         # release-notes generation + multi-asset upload that a raw `gh release` step would reimplement.
         uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
         with:
+          name: StreamBee Plugin ${{ needs.build.outputs.version }}
           files: |
             build/dist/musicbee_remote_${{ needs.build.outputs.version }}.exe
             build/dist/musicbee_remote_${{ needs.build.outputs.version }}.exe.sha512
@@ -166,7 +167,7 @@ jobs:
             build/dist/manifest.json.minisig
           generate_release_notes: true
           body: |
-            See the [CHANGELOG](https://github.com/musicbeeremote/mbrc-plugin/blob/main/CHANGELOG.md) for details.
+            See the [CHANGELOG](https://github.com/${{ github.repository }}/blob/v${{ needs.build.outputs.version }}/CHANGELOG.md) for details.
 
             ## MusicBee Microsoft Store version
 
@@ -199,16 +200,16 @@ jobs:
             **With the GitHub CLI** (already installed for many, `winget install GitHub.cli`):
 
             ```
-            gh attestation verify musicbee_remote_${{ needs.build.outputs.version }}.zip --repo musicbeeremote/mbrc-plugin
+            gh attestation verify musicbee_remote_${{ needs.build.outputs.version }}.zip --repo ${{ github.repository }}
             ```
 
             **With [minisign](https://jedisct1.github.io/minisign/)**, which also works
             fully offline (`winget install jedisct1.minisign`):
 
             ```
-            minisign -Vm manifest.json -P RWSvA74oRp/zMFdIdbo3fPVjT4DPO7jaZPOwKY/ca0Oa9j+SeKbMbRq5
+            minisign -Vm manifest.json -P RWTB6LtaOgex2vEbmZuAqNz0HZ69zPJ0kWXYs+c8eeLQYCK86SUlJo87
             ```
 
             then check that the `sha512` values in `manifest.json` match the files you
             downloaded. All release public keys are committed at
-            [`packages/mbrc-release/keys/`](https://github.com/musicbeeremote/mbrc-plugin/tree/main/packages/mbrc-release/keys).
+            [`packages/mbrc-release/keys/`](https://github.com/${{ github.repository }}/tree/v${{ needs.build.outputs.version }}/packages/mbrc-release/keys).

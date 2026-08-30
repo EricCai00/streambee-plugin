@@ -53,10 +53,10 @@ namespace MusicBeePlugin
                 _version = version.ToString();
 
                 _about.PluginInfoVersion = PluginInfoVersion;
-                _about.Name = "MusicBee Remote: Plugin";
-                _about.Description = "Remote Control for server to be used with android application.";
+                _about.Name = "StreamBee Plugin";
+                _about.Description = "MusicBee remote control and on-device playback bridge for StreamBee.";
                 _about.Author = "Konstantinos Paparas (aka Kelsos)";
-                _about.TargetApplication = "MusicBee Remote";
+                _about.TargetApplication = "StreamBee";
                 _about.Type = PluginType.General;
                 _about.VersionMajor = Convert.ToInt16(version.Major);
                 _about.VersionMinor = Convert.ToInt16(version.Minor);
@@ -78,13 +78,13 @@ namespace MusicBeePlugin
                 if (_api.ApiRevision < MinApiRevision)
                     return _about;
 
-                InitializeHost(version);
+                InitializeHost(version, apiInterfacePtr);
 
                 // A Tools menu entry opens the same settings dialog as the Configure
                 // button, matching the classic plugin's layout.
                 _api.MB_AddMenuItem(
-                    "mnuTools/MusicBee Remote",
-                    "MusicBee Remote: open settings",
+                    "mnuTools/StreamBee Plugin",
+                    "StreamBee Plugin: open settings",
                     (sender, args) => OpenSettingsDialog());
             }
             catch (Exception ex)
@@ -124,11 +124,16 @@ namespace MusicBeePlugin
         ///     off) rather than crashing MusicBee.
         /// </summary>
         /// <param name="version">The plugin version from assembly.</param>
-        private void InitializeHost(Version version)
+        /// <param name="apiInterfacePtr">MusicBee's native API interface pointer.</param>
+        private void InitializeHost(Version version, IntPtr apiInterfacePtr)
         {
             try
             {
-                _host = new PluginHost(_api, _api.Setting_GetPersistentStoragePath(), version);
+                _host = new PluginHost(
+                    _api,
+                    apiInterfacePtr,
+                    _api.Setting_GetPersistentStoragePath(),
+                    version);
                 _host.Start();
             }
             catch (Exception ex)
@@ -290,6 +295,11 @@ namespace MusicBeePlugin
                     coreType = FfiGen.NotificationType.LibrarySwitched;
                     _host.RefreshStreamLibrary();
                     break;
+                case NotificationType.PlaylistCreated:
+                case NotificationType.PlaylistUpdated:
+                case NotificationType.PlaylistDeleted:
+                    _host.RefreshStreamLibrary();
+                    return;
                 default:
                     return;
             }

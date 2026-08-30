@@ -101,6 +101,7 @@ namespace MusicBeePlugin.Ffi
     public class GenreData
     {
         public string genre { get; set; }
+        public string category { get; set; }
         public int count { get; set; }
     }
 

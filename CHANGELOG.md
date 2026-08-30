@@ -2,6 +2,24 @@ Change Log
 ---------
 # Versions
 
+## 2.1.0 - 2026/08/30
+### Added
+- Adds MusicBee Genre Category metadata to genre browsing responses.
+- Adds access to synchronized, unsynchronized, cached, and supported provider-supplied lyrics for StreamBee phone playback.
+- Adds completed-play reporting so StreamBee can update MusicBee Play Count and Last Played, with an explicit optional Last.fm scrobble flag.
+- Allows the audio server to expose local files referenced by MusicBee playlists even when they are outside the main library.
+
+### Changed
+- Renames the user-facing plugin, settings, installer, and release branding to StreamBee Plugin while retaining compatible file and protocol identifiers.
+- Refreshes and validates the library/playlist stream allow-list without letting malformed paths block the remaining collection.
+- Versions the cached genre payload and requires all browse lists before treating the browse cache as warm.
+- Improves byte-range streaming and detects MP4/M4A containers hidden behind a leading ID3 tag.
+- De-duplicates asynchronous lyrics-provider lookups and asks the Android client to retry while a provider result is pending.
+
+### Fixed
+- Prevents a missing or partially written MusicBee Genre Category mapping from breaking genre browsing.
+- Avoids opening a Last.fm login flow when app playback reporting is requested without a configured MusicBee Last.fm account.
+
 ## 2.0.0 - 2026/08/16
 ### Added
 - Adds the streaming data path used by StreamBee to play MusicBee library tracks on the Android device.

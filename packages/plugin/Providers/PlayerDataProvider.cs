@@ -196,6 +196,23 @@ namespace MusicBeePlugin.Providers
             return _api.Player_SetScrobbleEnabled(enabled);
         }
 
+        public bool RecordAppPlayback(string path, bool scrobble)
+        {
+            if (string.IsNullOrWhiteSpace(path) || _api.Player_UpdatePlayStatistics == null)
+                return false;
+
+            // Player_UpdatePlayStatistics is MusicBee's supported path for playback
+            // performed by an external renderer. It updates Play Count/Last Played and,
+            // unless explicitly disabled, submits the same play through MusicBee's
+            // configured Last.fm account. Never open MusicBee's login dialog from the
+            // streaming worker when no account has been configured.
+            var disableScrobble = !scrobble || !HasLastFmAccount();
+            return _api.Player_UpdatePlayStatistics(
+                path,
+                Plugin.PlayStatisticType.IncreasePlayCount,
+                disableScrobble);
+        }
+
         /// <summary>
         /// Whether a Last.fm account is configured in MusicBee. The API exposes
         /// no password/credential flag, so a non-empty user id is the proxy.

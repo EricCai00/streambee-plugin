@@ -160,6 +160,23 @@ namespace MusicBeePlugin.Providers
             return new LibraryDataProvider(_api).GetTracksForPaths(files);
         }
 
+        public List<string> GetAllPlaylistTrackPaths()
+        {
+            var paths = new List<string>();
+            _api.Playlist_QueryPlaylists();
+
+            while (true)
+            {
+                var playlistUrl = _api.Playlist_QueryGetNextPlaylist();
+                if (string.IsNullOrEmpty(playlistUrl))
+                    return paths;
+
+                if (_api.Playlist_QueryFilesEx != null &&
+                    _api.Playlist_QueryFilesEx(playlistUrl, out var files) && files != null)
+                    paths.AddRange(files);
+            }
+        }
+
         #endregion
     }
 }

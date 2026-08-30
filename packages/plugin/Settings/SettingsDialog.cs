@@ -16,7 +16,7 @@ using MusicBeePlugin.Host;
 namespace MusicBeePlugin.Settings
 {
     /// <summary>
-    ///     The MusicBee Remote settings window. Opened from the Configure button in
+    ///     The StreamBee Plugin settings window. Opened from the Configure button in
     ///     MusicBee's plugin preferences panel and from the Tools menu entry. Renders
     ///     the Rust-owned settings (read from the core) into grouped WinForms controls
     ///     and applies edits back through the core. The core is the single source of
@@ -73,7 +73,7 @@ namespace MusicBeePlugin.Settings
             _host = host;
             _version = version;
 
-            Text = "MusicBee Remote";
+            Text = "StreamBee Plugin";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterParent;
             MaximizeBox = false;
@@ -125,7 +125,7 @@ namespace MusicBeePlugin.Settings
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // cache
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); // spacer
 
-            // No title label: the window title bar already reads "MusicBee Remote";
+            // No title label: the window title bar already reads "StreamBee Plugin";
             // the version sits bottom-left in the button row instead.
             root.Controls.Add(BuildConnectionGroup());
             root.Controls.Add(BuildAccessGroup());
@@ -340,7 +340,7 @@ namespace MusicBeePlugin.Settings
             // Help link to the online docs, and the save status shown when saving.
             var version = new Label
             {
-                Text = string.IsNullOrEmpty(_version) ? "MusicBee Remote" : $"v{_version}",
+                Text = string.IsNullOrEmpty(_version) ? "StreamBee Plugin" : $"StreamBee Plugin v{_version}",
                 AutoSize = true,
                 ForeColor = SystemColors.GrayText,
                 Anchor = AnchorStyles.Left,

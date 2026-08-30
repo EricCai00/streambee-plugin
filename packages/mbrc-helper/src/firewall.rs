@@ -131,11 +131,7 @@ pub fn ensure_rule<P: FirewallPolicy>(policy: &P, name: &str, port: u16) -> Resu
 /// Create or update a rule with a comma-separated list of local ports.
 /// The plugin uses this to open the command port and its adjacent audio stream
 /// port under the same existing firewall rule.
-pub fn ensure_rule_ports<P: FirewallPolicy>(
-    policy: &P,
-    name: &str,
-    ports: &str,
-) -> Result<Report> {
+pub fn ensure_rule_ports<P: FirewallPolicy>(policy: &P, name: &str, ports: &str) -> Result<Report> {
     // Diagnostic only, and explicitly not a gate: a firewall whose state cannot
     // be read is still a firewall that needs the rule.
     let firewall_active = policy.is_enabled().ok();

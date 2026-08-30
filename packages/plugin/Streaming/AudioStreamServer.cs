@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -16,14 +16,21 @@ namespace MusicBeePlugin.Streaming
 {
     /// <summary>
     ///     Small HTTP/1.1 file server used by the Android client for on-device
-    ///     playback. Only paths present in MusicBee's current library snapshot
-    ///     are served. One byte range is supported so Media3 can seek efficiently.
+    ///     playback. Only paths present in MusicBee's current library or one of
+    ///     its playlists are served. One byte range is supported so Media3 can
+    ///     seek efficiently.
     /// </summary>
     internal sealed class AudioStreamServer : IDisposable
     {
         private const int MaxHeaderBytes = 32 * 1024;
         private const int CopyBufferBytes = 128 * 1024;
+        private static readonly char[] QueryValueSeparator = { '=' };
+        private static readonly string[] HeaderLineSeparator = { "\r\n" };
         private readonly ILibraryDataProvider _library;
+        private readonly IPlaylistDataProvider _playlists;
+        private readonly ITrackDataProvider _track;
+        private readonly IPlayerDataProvider _player;
+        private readonly ILyricsPluginProvider _lyricsPlugins;
         private readonly IPluginLogger _logger;
         private readonly ReaderWriterLockSlim _libraryLock = new ReaderWriterLockSlim();
         private HashSet<string> _libraryPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -32,10 +39,20 @@ namespace MusicBeePlugin.Streaming
         private CoreSettings _settings;
         private Task _acceptLoop;
 
-        public AudioStreamServer(ILibraryDataProvider library, IPluginLogger logger)
+        public AudioStreamServer(
+            ILibraryDataProvider library,
+            IPlaylistDataProvider playlists,
+            ITrackDataProvider track,
+            IPlayerDataProvider player,
+            IPluginLogger logger,
+            ILyricsPluginProvider lyricsPlugins = null)
         {
             _library = library ?? throw new ArgumentNullException(nameof(library));
+            _playlists = playlists ?? throw new ArgumentNullException(nameof(playlists));
+            _track = track ?? throw new ArgumentNullException(nameof(track));
+            _player = player ?? throw new ArgumentNullException(nameof(player));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _lyricsPlugins = lyricsPlugins;
         }
 
         public void Start(int port, CoreSettings settings)
@@ -70,20 +87,10 @@ namespace MusicBeePlugin.Streaming
             {
                 var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var path in _library.GetAllTrackPaths() ?? new List<string>())
-                {
-                    if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-                        continue;
+                    AddStreamablePath(paths, path);
 
-                    try
-                    {
-                        paths.Add(Path.GetFullPath(path));
-                    }
-                    catch (Exception)
-                    {
-                        // A malformed library entry must not prevent streaming
-                        // the rest of the library.
-                    }
-                }
+                foreach (var path in _playlists.GetAllPlaylistTrackPaths() ?? new List<string>())
+                    AddStreamablePath(paths, path);
 
                 _libraryLock.EnterWriteLock();
                 try
@@ -95,11 +102,29 @@ namespace MusicBeePlugin.Streaming
                     _libraryLock.ExitWriteLock();
                 }
 
-                _logger.Info("Audio streaming library snapshot contains {0} local tracks", paths.Count);
+                _logger.Info(
+                    "Audio streaming library and playlist snapshot contains {0} local tracks",
+                    paths.Count);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to refresh audio streaming library snapshot");
+                _logger.LogError(ex, "Failed to refresh audio streaming path snapshot");
+            }
+        }
+
+        private static void AddStreamablePath(HashSet<string> paths, string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                return;
+
+            try
+            {
+                paths.Add(Path.GetFullPath(path));
+            }
+            catch (Exception)
+            {
+                // A malformed library or playlist entry must not prevent
+                // streaming the remaining files.
             }
         }
 
@@ -189,12 +214,14 @@ namespace MusicBeePlugin.Streaming
                         const string lyricsPrefix = "/lyrics/";
                         const string coverPrefix = "/cover/";
                         const string favoritePrefix = "/favorite/";
+                        const string playedPrefix = "/played/";
                         var requestPath = request.Target.Split('?')[0];
                         var isAudio = requestPath.StartsWith(audioPrefix, StringComparison.Ordinal);
                         var isLyrics = requestPath.StartsWith(lyricsPrefix, StringComparison.Ordinal);
                         var isCover = requestPath.StartsWith(coverPrefix, StringComparison.Ordinal);
                         var isFavorite = requestPath.StartsWith(favoritePrefix, StringComparison.Ordinal);
-                        if (!isAudio && !isLyrics && !isCover && !isFavorite)
+                        var isPlayed = requestPath.StartsWith(playedPrefix, StringComparison.Ordinal);
+                        if (!isAudio && !isLyrics && !isCover && !isFavorite && !isPlayed)
                         {
                             WriteError(stream, 404, "Not Found");
                             return;
@@ -204,14 +231,16 @@ namespace MusicBeePlugin.Streaming
                                      string.Equals(request.Method, "HEAD", StringComparison.Ordinal);
                         var isFavoriteWrite = isFavorite &&
                                               string.Equals(request.Method, "PUT", StringComparison.Ordinal);
-                        if (!isRead && !isFavoriteWrite)
+                        var isPlayedWrite = isPlayed &&
+                                            string.Equals(request.Method, "PUT", StringComparison.Ordinal);
+                        if (!isRead && !isFavoriteWrite && !isPlayedWrite)
                         {
                             WriteError(stream, 405, "Method Not Allowed", "Allow: GET, HEAD, PUT\r\n");
                             return;
                         }
 
                         var prefix = isAudio ? audioPrefix : isLyrics ? lyricsPrefix :
-                            isCover ? coverPrefix : favoritePrefix;
+                            isCover ? coverPrefix : isFavorite ? favoritePrefix : playedPrefix;
                         var encoded = requestPath.Substring(prefix.Length);
                         var path = DecodePath(encoded);
                         if (path == null || !IsLibraryPath(path))
@@ -226,8 +255,10 @@ namespace MusicBeePlugin.Streaming
                             ServeLyrics(stream, request, path);
                         else if (isCover)
                             ServeArtwork(stream, request, path);
-                        else
+                        else if (isFavorite)
                             ServeFavorite(stream, request, path);
+                        else
+                            ServePlayed(stream, request, path);
                     }
                 }
                 catch (IOException ex)
@@ -269,16 +300,19 @@ namespace MusicBeePlugin.Streaming
             using (var file = new FileStream(path, FileMode.Open, FileAccess.Read,
                        FileShare.ReadWrite | FileShare.Delete, CopyBufferBytes, FileOptions.SequentialScan))
             {
+                var playableOffset = DetectPlayableOffset(file, path, out var contentType);
+                var playableLength = file.Length - playableOffset;
                 var start = 0L;
-                var end = file.Length - 1;
+                var end = playableLength - 1;
                 var partial = false;
 
                 if (request.Headers.TryGetValue("range", out var rangeHeader))
                 {
-                    if (!TryParseRange(rangeHeader, file.Length, out start, out end))
+                    if (!TryParseRange(rangeHeader, playableLength, out start, out end))
                     {
                         WriteError(output, 416, "Range Not Satisfiable",
-                            "Content-Range: bytes */" + file.Length.ToString(CultureInfo.InvariantCulture) + "\r\n");
+                            "Content-Range: bytes */" + playableLength.ToString(CultureInfo.InvariantCulture) +
+                            "\r\n");
                         return;
                     }
 
@@ -290,14 +324,14 @@ namespace MusicBeePlugin.Streaming
                     .Append("HTTP/1.1 ").Append(partial ? "206 Partial Content" : "200 OK").Append("\r\n")
                     .Append("Connection: close\r\n")
                     .Append("Accept-Ranges: bytes\r\n")
-                    .Append("Content-Type: ").Append(ContentType(path)).Append("\r\n")
+                    .Append("Content-Type: ").Append(contentType).Append("\r\n")
                     .Append("Content-Length: ").Append(length.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
                 if (partial)
                 {
                     headers.Append("Content-Range: bytes ")
                         .Append(start.ToString(CultureInfo.InvariantCulture)).Append('-')
                         .Append(end.ToString(CultureInfo.InvariantCulture)).Append('/')
-                        .Append(file.Length.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
+                        .Append(playableLength.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
                 }
 
                 headers.Append("\r\n");
@@ -305,7 +339,7 @@ namespace MusicBeePlugin.Streaming
                 if (string.Equals(request.Method, "HEAD", StringComparison.Ordinal))
                     return;
 
-                file.Position = start;
+                file.Position = playableOffset + start;
                 var remaining = length;
                 var buffer = new byte[CopyBufferBytes];
                 while (remaining > 0)
@@ -319,11 +353,98 @@ namespace MusicBeePlugin.Streaming
             }
         }
 
+        /// <summary>
+        ///     Some downloaders create files with an .mp3 extension but store an MP4/M4A
+        ///     container behind an ID3 tag. MusicBee tolerates that layout, while Media3's
+        ///     MP4 extractor requires the first MP4 box at byte zero. Expose the container
+        ///     as a virtual stream without the leading ID3 tag so range requests remain
+        ///     consistent and standards-compliant.
+        /// </summary>
+        internal static long DetectPlayableOffset(Stream stream, string path, out string contentType)
+        {
+            contentType = ContentType(path);
+            if (stream == null || !stream.CanRead || !stream.CanSeek || stream.Length < 8)
+                return 0;
+
+            var originalPosition = stream.Position;
+            try
+            {
+                if (HasMp4FileTypeBox(stream, 0))
+                {
+                    contentType = "audio/mp4";
+                    return 0;
+                }
+
+                if (stream.Length < 18)
+                    return 0;
+
+                stream.Position = 0;
+                var header = new byte[10];
+                if (stream.Read(header, 0, header.Length) != header.Length ||
+                    header[0] != (byte)'I' || header[1] != (byte)'D' || header[2] != (byte)'3' ||
+                    (header[6] & 0x80) != 0 || (header[7] & 0x80) != 0 ||
+                    (header[8] & 0x80) != 0 || (header[9] & 0x80) != 0)
+                    return 0;
+
+                var tagSize = ((long)header[6] << 21) |
+                              ((long)header[7] << 14) |
+                              ((long)header[8] << 7) |
+                              header[9];
+                var candidate = header.Length + tagSize;
+                if (HasMp4FileTypeBox(stream, candidate))
+                {
+                    contentType = "audio/mp4";
+                    return candidate;
+                }
+
+                // ID3v2.4 can place a ten-byte footer after the declared tag payload.
+                if ((header[5] & 0x10) != 0 && HasMp4FileTypeBox(stream, candidate + 10))
+                {
+                    contentType = "audio/mp4";
+                    return candidate + 10;
+                }
+
+                return 0;
+            }
+            finally
+            {
+                stream.Position = originalPosition;
+            }
+        }
+
+        private static bool HasMp4FileTypeBox(Stream stream, long offset)
+        {
+            if (offset < 0 || offset > stream.Length - 8)
+                return false;
+
+            stream.Position = offset;
+            var boxHeader = new byte[8];
+            if (stream.Read(boxHeader, 0, boxHeader.Length) != boxHeader.Length)
+                return false;
+
+            var boxSize = ((long)boxHeader[0] << 24) |
+                          ((long)boxHeader[1] << 16) |
+                          ((long)boxHeader[2] << 8) |
+                          boxHeader[3];
+            return boxSize >= 8 && boxSize <= stream.Length - offset &&
+                   boxHeader[4] == (byte)'f' && boxHeader[5] == (byte)'t' &&
+                   boxHeader[6] == (byte)'y' && boxHeader[7] == (byte)'p';
+        }
+
         private void ServeLyrics(Stream output, HttpRequest request, string path)
         {
-            var lyrics = _library.GetLyricsForTrack(path) ?? string.Empty;
+            var lyrics = ResolveLyrics(path, out var pending);
             if (lyrics.Length == 0)
             {
+                if (pending)
+                {
+                    WriteAscii(output,
+                        "HTTP/1.1 202 Accepted\r\n" +
+                        "Connection: close\r\n" +
+                        "Retry-After: 1\r\n" +
+                        "Content-Length: 0\r\n\r\n");
+                    return;
+                }
                 WriteError(output, 404, "Not Found");
                 return;
             }
@@ -336,6 +457,51 @@ namespace MusicBeePlugin.Streaming
                 "Content-Length: " + body.Length.ToString(CultureInfo.InvariantCulture) + "\r\n\r\n");
             if (!string.Equals(request.Method, "HEAD", StringComparison.Ordinal))
                 output.Write(body, 0, body.Length);
+        }
+
+        internal string ResolveLyrics(string path, out bool pending)
+        {
+            pending = false;
+            var lyrics = _library.GetLyricsForTrack(path) ?? string.Empty;
+            if (lyrics.Length > 0)
+                return lyrics;
+
+            if (PathsEqual(path, _track.GetNowPlayingFileUrl()))
+            {
+                // Keep MusicBee's native provider pipeline for the computer's
+                // current track. The first call may complete asynchronously.
+                lyrics = _track.GetNowPlayingLyrics() ?? string.Empty;
+                pending = lyrics.Length == 0;
+                return lyrics;
+            }
+
+            // App playback is independent from MusicBee playback. Invoke enabled
+            // lyrics-retrieval plugins with the requested file and its tags; this
+            // never changes MusicBee's now-playing list or transport state.
+            var pluginLookup = _lyricsPlugins?.GetLyricsForTrack(path);
+            if (pluginLookup == null)
+                return string.Empty;
+
+            pending = pluginLookup.IsPending;
+            return pluginLookup.Lyrics;
+        }
+
+        internal static bool PathsEqual(string first, string second)
+        {
+            if (string.IsNullOrWhiteSpace(first) || string.IsNullOrWhiteSpace(second))
+                return false;
+
+            try
+            {
+                return string.Equals(
+                    Path.GetFullPath(first),
+                    Path.GetFullPath(second),
+                    StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception)
+            {
+                return string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
+            }
         }
 
         private void ServeArtwork(Stream output, HttpRequest request, string path)
@@ -385,6 +551,27 @@ namespace MusicBeePlugin.Streaming
                 output.Write(body, 0, body.Length);
         }
 
+        private void ServePlayed(Stream output, HttpRequest request, string path)
+        {
+            if (!TryGetBooleanQueryValue(request.Target, "scrobble", out var scrobble))
+            {
+                WriteError(output, 400, "Bad Request");
+                return;
+            }
+
+            if (!_player.RecordAppPlayback(path, scrobble))
+            {
+                WriteError(output, 500, "Internal Server Error");
+                return;
+            }
+
+            WriteAscii(output,
+                "HTTP/1.1 204 No Content\r\n" +
+                "Connection: close\r\n" +
+                "Cache-Control: no-store\r\n" +
+                "Content-Length: 0\r\n\r\n");
+        }
+
         private static bool TryGetBooleanQueryValue(string target, string name, out bool value)
         {
             value = false;
@@ -394,7 +581,7 @@ namespace MusicBeePlugin.Streaming
 
             foreach (var item in target.Substring(queryStart + 1).Split('&'))
             {
-                var parts = item.Split(new[] { '=' }, 2);
+                var parts = item.Split(QueryValueSeparator, 2);
                 if (parts.Length == 2 && string.Equals(parts[0], name, StringComparison.OrdinalIgnoreCase))
                     return bool.TryParse(parts[1], out value);
             }
@@ -548,7 +735,7 @@ namespace MusicBeePlugin.Streaming
             if (matched != terminator.Length)
                 return null;
 
-            var lines = Encoding.ASCII.GetString(bytes.ToArray()).Split(new[] { "\r\n" }, StringSplitOptions.None);
+            var lines = Encoding.ASCII.GetString(bytes.ToArray()).Split(HeaderLineSeparator, StringSplitOptions.None);
             var first = lines[0].Split(' ');
             if (first.Length != 3 || !first[2].StartsWith("HTTP/1.", StringComparison.Ordinal))
                 return null;
