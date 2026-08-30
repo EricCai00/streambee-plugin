@@ -261,6 +261,10 @@ pub struct Track {
     pub genre: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub year: String,
+    /// MusicBee/Last.fm love flag. This is library metadata only; list clients
+    /// render it read-only and continue to use `nowplayinglfmrating` for edits.
+    #[serde(default)]
+    pub loved: bool,
 }
 
 /// Single-cover response (`libraryalbumcover`). Field order matches the shipped

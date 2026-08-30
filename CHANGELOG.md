@@ -2,6 +2,14 @@ Change Log
 ---------
 # Versions
 
+## Unreleased
+### Added
+- Adds MusicBee `RatingLove` metadata to browsed and album track payloads for read-only list markers.
+- Serves locally available MusicBee artist thumbnails and pictures to StreamBee from the companion HTTP service.
+
+### Changed
+- Includes genre and year metadata in album-track responses and versions the affected track caches so existing libraries refresh the new fields.
+
 ## 2.1.0 - 2026/08/30
 ### Added
 - Adds MusicBee Genre Category metadata to genre browsing responses.

@@ -213,15 +213,17 @@ namespace MusicBeePlugin.Streaming
                         const string audioPrefix = "/audio/";
                         const string lyricsPrefix = "/lyrics/";
                         const string coverPrefix = "/cover/";
+                        const string artistPrefix = "/artist/";
                         const string favoritePrefix = "/favorite/";
                         const string playedPrefix = "/played/";
                         var requestPath = request.Target.Split('?')[0];
                         var isAudio = requestPath.StartsWith(audioPrefix, StringComparison.Ordinal);
                         var isLyrics = requestPath.StartsWith(lyricsPrefix, StringComparison.Ordinal);
                         var isCover = requestPath.StartsWith(coverPrefix, StringComparison.Ordinal);
+                        var isArtist = requestPath.StartsWith(artistPrefix, StringComparison.Ordinal);
                         var isFavorite = requestPath.StartsWith(favoritePrefix, StringComparison.Ordinal);
                         var isPlayed = requestPath.StartsWith(playedPrefix, StringComparison.Ordinal);
-                        if (!isAudio && !isLyrics && !isCover && !isFavorite && !isPlayed)
+                        if (!isAudio && !isLyrics && !isCover && !isArtist && !isFavorite && !isPlayed)
                         {
                             WriteError(stream, 404, "Not Found");
                             return;
@@ -240,10 +242,11 @@ namespace MusicBeePlugin.Streaming
                         }
 
                         var prefix = isAudio ? audioPrefix : isLyrics ? lyricsPrefix :
-                            isCover ? coverPrefix : isFavorite ? favoritePrefix : playedPrefix;
+                            isCover ? coverPrefix : isArtist ? artistPrefix :
+                            isFavorite ? favoritePrefix : playedPrefix;
                         var encoded = requestPath.Substring(prefix.Length);
                         var path = DecodePath(encoded);
-                        if (path == null || !IsLibraryPath(path))
+                        if (path == null || (!isArtist && !IsLibraryPath(path)))
                         {
                             WriteError(stream, 404, "Not Found");
                             return;
@@ -255,6 +258,8 @@ namespace MusicBeePlugin.Streaming
                             ServeLyrics(stream, request, path);
                         else if (isCover)
                             ServeArtwork(stream, request, path);
+                        else if (isArtist)
+                            ServeArtistPicture(stream, request, path);
                         else if (isFavorite)
                             ServeFavorite(stream, request, path);
                         else
@@ -507,6 +512,25 @@ namespace MusicBeePlugin.Streaming
         private void ServeArtwork(Stream output, HttpRequest request, string path)
         {
             var body = _library.GetArtworkDataForTrack(path) ?? Array.Empty<byte>();
+            if (body.Length == 0)
+            {
+                WriteError(output, 404, "Not Found");
+                return;
+            }
+
+            WriteAscii(output,
+                "HTTP/1.1 200 OK\r\n" +
+                "Connection: close\r\n" +
+                "Cache-Control: private, max-age=3600\r\n" +
+                "Content-Type: " + ArtworkContentType(body) + "\r\n" +
+                "Content-Length: " + body.Length.ToString(CultureInfo.InvariantCulture) + "\r\n\r\n");
+            if (!string.Equals(request.Method, "HEAD", StringComparison.Ordinal))
+                output.Write(body, 0, body.Length);
+        }
+
+        private void ServeArtistPicture(Stream output, HttpRequest request, string artist)
+        {
+            var body = _library.GetArtistPictureData(artist) ?? Array.Empty<byte>();
             if (body.Length == 0)
             {
                 WriteError(output, 404, "Not Found");

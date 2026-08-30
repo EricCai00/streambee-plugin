@@ -5,7 +5,8 @@
   <!-- ============================================== -->
   <!-- Bump this version before creating a release tag -->
   <PropertyGroup>
-    <VersionPrefix>2.1.0</VersionPrefix>
+    <VersionPrefix>2.1.1</VersionPrefix>
+    <VersionSuffix>dev1</VersionSuffix>
     <!-- VersionSuffix is set by CI for nightlies (e.g., -nightly.123) -->
     <!-- For releases, CI sets the full Version from the tag -->
 

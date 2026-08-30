@@ -1419,7 +1419,9 @@ Set `album_artists: true` to browse album artists instead of track artists.
         "disc": 1,
         "album": "Album Name",
         "album_artist": "Album Artist",
-        "genre": "Rock"
+        "genre": "Rock",
+        "year": "2024",
+        "loved": true
       }
     ]
   }
@@ -1502,7 +1504,7 @@ genre → artists → albums → tracks.
 }
 ```
 
-**Response** (album-track items omit `album`/`genre`):
+**Response** (album-track items omit `album` because it is implicit in the request):
 ```json
 {
   "context": "libraryalbumtracks",
@@ -1513,7 +1515,10 @@ genre → artists → albums → tracks.
       "title": "Track 1",
       "trackno": 1,
       "disc": 1,
-      "album_artist": "Album Artist"
+      "album_artist": "Album Artist",
+      "genre": "Rock",
+      "year": "2024",
+      "loved": true
     }
   ]
 }
@@ -1928,9 +1933,14 @@ Note: `cover` field is omitted when null (status 1 or 404).
   "disc": 1,
   "album": "string",
   "album_artist": "string",
-  "genre": "string"
+  "genre": "string",
+  "year": "string",
+  "loved": false
 }
 ```
+
+`loved` reflects MusicBee's `RatingLove`/Last.fm love flag. It is library metadata;
+clients may render it read-only without changing the now-playing rating workflow.
 
 #### NowPlayingListTrack
 ```json

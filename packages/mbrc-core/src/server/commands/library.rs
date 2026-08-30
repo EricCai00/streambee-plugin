@@ -284,7 +284,8 @@ pub fn artist_albums(data: &Value, ctx: &Ctx) -> HandlerResult {
 
 pub fn album_tracks(data: &Value, ctx: &Ctx) -> HandlerResult {
     let album = as_set_string(data).unwrap_or_default();
-    let list = nav_cached(ctx, &format!("album_tracks:{album}"), || {
+    // v2 refreshes persisted hierarchical rows after adding genre/year/loved.
+    let list = nav_cached(ctx, &format!("album_tracks_v2:{album}"), || {
         ctx.providers.album_tracks(&album)
     })?;
     reply_dto("libraryalbumtracks", &list)
@@ -804,7 +805,7 @@ mod tests {
     }
 
     #[test]
-    fn album_tracks_omits_album_and_genre() {
+    fn album_tracks_omits_implicit_album_and_keeps_detail_metadata() {
         let m = MockProviders {
             album_tracks: vec![Track {
                 src: "s".into(),
@@ -813,7 +814,10 @@ mod tests {
                 trackno: 1,
                 disc: 1,
                 album_artist: "aa".into(),
-                ..Default::default() // album + genre empty
+                genre: "Rock".into(),
+                year: "2026".into(),
+                loved: true,
+                ..Default::default() // album remains implicit
             }],
             ..Default::default()
         };
@@ -822,7 +826,9 @@ mod tests {
         let item = &out[0].1[0];
         assert_eq!(item["album_artist"], json!("aa"));
         assert!(item.get("album").is_none());
-        assert!(item.get("genre").is_none());
+        assert_eq!(item["genre"], json!("Rock"));
+        assert_eq!(item["year"], json!("2026"));
+        assert_eq!(item["loved"], json!(true));
     }
 
     // With no cover store wired (bare Ctx), the handlers delegate to the

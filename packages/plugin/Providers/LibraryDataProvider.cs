@@ -32,12 +32,14 @@ namespace MusicBeePlugin.Providers
             Plugin.MetaDataType.Artist, Plugin.MetaDataType.TrackTitle, Plugin.MetaDataType.Album,
             Plugin.MetaDataType.AlbumArtist, Plugin.MetaDataType.Genre,
             Plugin.MetaDataType.TrackNo, Plugin.MetaDataType.DiscNo, Plugin.MetaDataType.Year,
+            Plugin.MetaDataType.RatingLove,
         };
 
         private static readonly Plugin.MetaDataType[] AlbumTrackFields =
         {
             Plugin.MetaDataType.Artist, Plugin.MetaDataType.TrackTitle, Plugin.MetaDataType.AlbumArtist,
-            Plugin.MetaDataType.TrackNo, Plugin.MetaDataType.DiscNo,
+            Plugin.MetaDataType.TrackNo, Plugin.MetaDataType.DiscNo, Plugin.MetaDataType.Genre,
+            Plugin.MetaDataType.Year, Plugin.MetaDataType.RatingLove,
         };
 
         private static readonly Plugin.MetaDataType[] ArtistAlbumFields =
@@ -203,6 +205,7 @@ namespace MusicBeePlugin.Providers
                     trackno = ParseTag(tags, 5),
                     disc = ParseTag(tags, 6),
                     year = Tag(tags, 7).Cleanup(),
+                    loved = IsLovedValue(Tag(tags, 8)),
                     src = currentTrack
                 };
             }
@@ -228,8 +231,8 @@ namespace MusicBeePlugin.Providers
 
                 _api.Library_GetFileTags(currentTrack, AlbumTrackFields, out var tags);
 
-                // album/genre are intentionally left empty here (the old
-                // ToTrackDto null-coalesced the unset internal fields to empty).
+                // Album remains implicit in this hierarchical response, while
+                // genre/year/loved are included for album-detail metadata.
                 yield return new Track
                 {
                     artist = Tag(tags, 0),
@@ -239,7 +242,9 @@ namespace MusicBeePlugin.Providers
                     disc = ParseTag(tags, 4),
                     src = currentTrack,
                     album = string.Empty,
-                    genre = string.Empty
+                    genre = Tag(tags, 5).Cleanup(),
+                    year = Tag(tags, 6).Cleanup(),
+                    loved = IsLovedValue(Tag(tags, 7)),
                 };
             }
         }
@@ -370,14 +375,33 @@ namespace MusicBeePlugin.Providers
             return data;
         }
 
+        public byte[] GetArtistPictureData(string artist)
+        {
+            if (string.IsNullOrWhiteSpace(artist))
+                return Array.Empty<byte>();
+
+            // API 28's thumbnail is normally a local file URL/path. Prefer it
+            // for list rows, then fall back to API 25's image payload.
+            var picture = _api.ApiRevision >= 28 && _api.Library_GetArtistPictureThumb != null
+                ? _api.Library_GetArtistPictureThumb(artist)
+                : string.Empty;
+            var data = DecodePicture(picture);
+            if (data.Length > 0)
+                return data;
+
+            picture = _api.ApiRevision >= 25 && _api.Library_GetArtistPicture != null
+                ? _api.Library_GetArtistPicture(artist, 0, 0)
+                : string.Empty;
+            return DecodePicture(picture);
+        }
+
         public bool IsTrackLoved(string trackPath)
         {
             if (string.IsNullOrWhiteSpace(trackPath))
                 return false;
 
             var value = _api.Library_GetFileTag(trackPath, Plugin.MetaDataType.RatingLove) ?? string.Empty;
-            return value.Equals("L", StringComparison.Ordinal) ||
-                   value.Equals("Llfm", StringComparison.Ordinal);
+            return IsLovedValue(value);
         }
 
         public bool SetTrackLoved(string trackPath, bool loved)
@@ -523,6 +547,7 @@ namespace MusicBeePlugin.Providers
                     trackno = ParseTag(tags, 5),
                     disc = ParseTag(tags, 6),
                     year = Tag(tags, 7).Cleanup(),
+                    loved = IsLovedValue(Tag(tags, 8)),
                     src = path,
                 });
             }
@@ -572,6 +597,46 @@ namespace MusicBeePlugin.Providers
         /// <summary>A bulk-tag value parsed as an int (0 when missing/unparseable).</summary>
         private static int ParseTag(string[] tags, int index) =>
             int.TryParse(Tag(tags, index), out var value) ? value : 0;
+
+        private static bool IsLovedValue(string value) =>
+            value.Equals("L", StringComparison.Ordinal) ||
+            value.Equals("Llfm", StringComparison.Ordinal);
+
+        private static byte[] DecodePicture(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return Array.Empty<byte>();
+
+            try
+            {
+                var path = value;
+                if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.IsFile)
+                    path = uri.LocalPath;
+                if (File.Exists(path))
+                    return File.ReadAllBytes(path);
+            }
+            catch (IOException)
+            {
+                // Fall through to the base64 representation used by older APIs.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Fall through to base64; an inaccessible thumbnail is a miss.
+            }
+
+            var base64 = value;
+            var comma = value.IndexOf(',');
+            if (value.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && comma >= 0)
+                base64 = value.Substring(comma + 1);
+            try
+            {
+                return Convert.FromBase64String(base64);
+            }
+            catch (FormatException)
+            {
+                return Array.Empty<byte>();
+            }
+        }
 
         /// <summary>
         ///     Parse a MusicBee DateModified display string to unix seconds. The

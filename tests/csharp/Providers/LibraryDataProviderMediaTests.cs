@@ -1,0 +1,111 @@
+using System;
+using System.IO;
+using System.Linq;
+using AwesomeAssertions;
+using MusicBeePlugin;
+using MusicBeePlugin.Models;
+using MusicBeePlugin.Providers;
+using Xunit;
+
+namespace MusicBeeRemote.Core.Tests.Providers
+{
+    public sealed class LibraryDataProviderMediaTests
+    {
+        [Fact]
+        public void GetTracksForPaths_MapsMusicBeeLoveStatus()
+        {
+            Plugin.MetaDataType[] requestedFields = null;
+            var api = new Plugin.MusicBeeApiInterface
+            {
+                Library_GetFileTags = (string pathValue, Plugin.MetaDataType[] fields, out string[] tags) =>
+                {
+                    requestedFields = fields;
+                    tags = new[]
+                    {
+                        "Artist", "Title", "Album", "Album Artist", "Rock",
+                        "1", "1", "2026", "Llfm"
+                    };
+                    return true;
+                }
+            };
+
+            var track = new LibraryDataProvider(api).GetTracksForPaths(new[] { @"D:\Music\song.flac" })
+                .Single();
+
+            requestedFields.Should().Contain(Plugin.MetaDataType.RatingLove);
+            track.loved.Should().BeTrue();
+        }
+
+        [Fact]
+        public void GetAlbumTracks_MapsGenreYearAndLoveStatus()
+        {
+            var nextFile = true;
+            var api = new Plugin.MusicBeeApiInterface
+            {
+                Library_QueryFiles = query => true,
+                Library_QueryGetNextFile = () =>
+                {
+                    if (!nextFile)
+                        return null;
+                    nextFile = false;
+                    return @"D:\Music\album-song.flac";
+                },
+                Library_GetFileTags = (string pathValue, Plugin.MetaDataType[] fields, out string[] tags) =>
+                {
+                    tags = new[]
+                    {
+                        "Artist", "Title", "Album Artist", "2", "1", "Trip-Hop", "1998", "L"
+                    };
+                    return true;
+                }
+            };
+
+            var track = new LibraryDataProvider(api).GetAlbumTracks("Album", SearchSource.Library)
+                .Single();
+
+            track.genre.Should().Be("Trip-Hop");
+            track.year.Should().Be("1998");
+            track.loved.Should().BeTrue();
+        }
+
+        [Fact]
+        public void GetArtistPictureData_PrefersMusicBeeThumbnailFile()
+        {
+            var path = Path.GetTempFileName();
+            var expected = new byte[] { 0xff, 0xd8, 0xff, 0xd9 };
+            File.WriteAllBytes(path, expected);
+            var api = new Plugin.MusicBeeApiInterface
+            {
+                ApiRevision = 53,
+                Library_GetArtistPictureThumb = artistName => path,
+                Library_GetArtistPicture = (artistName, fadingPercent, fadingColor) =>
+                    throw new InvalidOperationException()
+            };
+
+            try
+            {
+                new LibraryDataProvider(api).GetArtistPictureData("Björk")
+                    .Should().Equal(expected);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [Fact]
+        public void GetArtistPictureData_DecodesLegacyBase64Payload()
+        {
+            var expected = new byte[] { 0x89, 0x50, 0x4e, 0x47 };
+            var api = new Plugin.MusicBeeApiInterface
+            {
+                ApiRevision = 27,
+                Library_GetArtistPicture = (artistName, fadingPercent, fadingColor) =>
+                    Convert.ToBase64String(expected)
+            };
+
+            new LibraryDataProvider(api).GetArtistPictureData("Massive Attack")
+                .Should().Equal(expected);
+        }
+    }
+}

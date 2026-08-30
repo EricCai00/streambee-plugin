@@ -34,6 +34,34 @@ namespace MusicBeePlugin
         private string _version;
 
         /// <summary>
+        ///     Return the product's semantic version, including a prerelease suffix
+        ///     when present, without SDK-added build metadata.
+        /// </summary>
+        private static string ProductVersion(Version assemblyVersion)
+        {
+            try
+            {
+                var informational = Assembly
+                    .GetExecutingAssembly()
+                    .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+                    ?.InformationalVersion;
+
+                if (!string.IsNullOrWhiteSpace(informational))
+                {
+                    var plus = informational.IndexOf('+');
+                    return plus >= 0 ? informational.Substring(0, plus) : informational;
+                }
+            }
+            catch (Exception)
+            {
+                // Fall back to AssemblyVersion so a metadata read failure cannot
+                // prevent MusicBee from loading the plugin.
+            }
+
+            return assemblyVersion.ToString();
+        }
+
+        /// <summary>
         ///     This function initialized the Plugin.
         /// </summary>
         /// <param name="apiInterfacePtr"></param>
@@ -50,7 +78,7 @@ namespace MusicBeePlugin
                 _api.Initialise(apiInterfacePtr);
 
                 var version = Assembly.GetExecutingAssembly().GetName().Version;
-                _version = version.ToString();
+                _version = ProductVersion(version);
 
                 _about.PluginInfoVersion = PluginInfoVersion;
                 _about.Name = "StreamBee Plugin";
@@ -73,12 +101,12 @@ namespace MusicBeePlugin
                 // Non-zero height tells MusicBee this plugin has a preferences panel;
                 // MusicBee then calls Configure(panelHandle) to populate it. The panel
                 // now holds only a Configure button, so it needs little room.
-                _about.ConfigurationPanelHeight = 120;
+                _about.ConfigurationPanelHeight = 48;
 
                 if (_api.ApiRevision < MinApiRevision)
                     return _about;
 
-                InitializeHost(version, apiInterfacePtr);
+                InitializeHost(_version, apiInterfacePtr);
 
                 // A Tools menu entry opens the same settings dialog as the Configure
                 // button, matching the classic plugin's layout.
@@ -123,9 +151,9 @@ namespace MusicBeePlugin
         ///     catch-all so a startup failure leaves the plugin degraded (remote
         ///     off) rather than crashing MusicBee.
         /// </summary>
-        /// <param name="version">The plugin version from assembly.</param>
+        /// <param name="version">The plugin's semantic product version.</param>
         /// <param name="apiInterfacePtr">MusicBee's native API interface pointer.</param>
-        private void InitializeHost(Version version, IntPtr apiInterfacePtr)
+        private void InitializeHost(string version, IntPtr apiInterfacePtr)
         {
             try
             {

@@ -31,7 +31,7 @@ namespace MusicBeePlugin.Host
             Plugin.MusicBeeApiInterface api,
             IntPtr apiInterfacePointer,
             string storagePath,
-            Version version)
+            string version)
         {
             // All C# logs route through the Rust core's logger (one log file).
             // Pre-init logs fall back to mbrc-bootstrap.log in the same storage
@@ -61,7 +61,7 @@ namespace MusicBeePlugin.Host
             // Settings are Rust-owned; C# caches only the few the host reads
             // (search source, version, storage path), refreshed from the core
             // after init. The core migrates settings.xml and owns the JSON store.
-            var settings = new UserSettingsService { CurrentVersion = version.ToString() };
+            var settings = new UserSettingsService { CurrentVersion = version ?? string.Empty };
             settings.SetStoragePath(storagePath);
             _userSettings = settings;
 

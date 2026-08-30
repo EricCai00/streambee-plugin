@@ -80,7 +80,7 @@ namespace MusicBeePlugin.Settings
             MinimizeBox = false;
             ShowInTaskbar = false;
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(560, 660);
+            ClientSize = new Size(560, 700);
 
             BuildLayout();
             LoadFromCore();
@@ -135,15 +135,15 @@ namespace MusicBeePlugin.Settings
             root.Controls.Add(new Panel { Dock = DockStyle.Fill }); // spacer
 
             // The button row is docked to the bottom of the form so it (and the
-            // version/Help footer inside it) always stays on-screen even if the
-            // grouped settings above overflow the fixed dialog height. Add the
-            // bottom-docked row first, then the fill panel, so the fill claims the
-            // remaining space above it.
+            // version/Help footer inside it) always stays on-screen. WinForms lays
+            // out docked siblings in reverse z-order, so add the fill content first
+            // and the footer second: the footer then reserves its strip before the
+            // content claims the remaining space instead of overlapping Cache.
             var footer = BuildButtonRow();
             footer.Dock = DockStyle.Bottom;
             footer.Padding = new Padding(12, 6, 12, 10);
-            Controls.Add(footer);
             Controls.Add(root);
+            Controls.Add(footer);
         }
 
         private Control BuildConnectionGroup()

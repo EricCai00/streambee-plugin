@@ -91,6 +91,12 @@ namespace MusicBeePlugin.Providers
         /// <returns>Artwork byte array</returns>
         byte[] GetArtworkDataForTrack(string trackPath);
 
+        /// <summary>
+        ///     Gets MusicBee's local artist thumbnail/picture without consulting
+        ///     a third-party image service.
+        /// </summary>
+        byte[] GetArtistPictureData(string artist);
+
         /// <summary>Returns whether a library track is loved in MusicBee/Last.fm.</summary>
         bool IsTrackLoved(string trackPath);
 
@@ -141,8 +147,8 @@ namespace MusicBeePlugin.Providers
         List<string> GetAllTrackPaths();
 
         /// <summary>
-        ///     Reads the 7 browse tags (artist, title, album, album artist, genre,
-        ///     track no, disc) for each given path - one bulk Library_GetFileTags
+        ///     Reads the browse tags (artist, title, album, album artist, genre,
+        ///     track no, disc, year, love) for each given path - one bulk Library_GetFileTags
         ///     per path. The core calls this for a single browse page's slice only,
         ///     to fill its path-keyed tag cache lazily (never the whole library).
         /// </summary>

@@ -43,6 +43,7 @@ fn track() -> Track {
         album_artist: "AlbumArtist".into(),
         genre: "Rock".into(),
         year: "2026".into(),
+        loved: true,
     }
 }
 
