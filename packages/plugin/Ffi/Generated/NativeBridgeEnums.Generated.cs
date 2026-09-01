@@ -68,6 +68,7 @@ namespace MusicBeePlugin.Ffi.Generated
         LibraryTrackPaths = 32,
         LibraryTracksForPaths = 33,
         LibrarySyncDelta = 34,
+        TrackDetailsForPath = 35,
     }
 
     public enum CommandType

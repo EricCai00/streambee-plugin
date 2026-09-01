@@ -837,6 +837,17 @@ Switches to a specific output device by name. Responds on the `playeroutput` con
 }
 ```
 
+Clients playing a local library item may qualify the request with its exact
+MusicBee file path. The response context and payload shape are unchanged; this
+form bypasses the now-playing cache and reads that file directly.
+
+```json
+{
+  "context": "nowplayingdetails",
+  "data": { "path": "C:\\Music\\song.mp3" }
+}
+```
+
 **Response** (all values are strings):
 ```json
 {
@@ -850,10 +861,30 @@ Switches to a specific output device by name. Responds on the `playeroutput` con
     "discCount": "1",
     "publisher": "Record Label",
     "composer": "Composer Name",
+    "conductor": "Conductor Name",
     "comment": "",
     "grouping": "",
     "ratingAlbum": "",
     "encoder": "LAME",
+    "originalArtist": "",
+    "originalAlbum": "",
+    "originalYear": "",
+    "bpm": "",
+    "tempo": "",
+    "mood": "",
+    "occasion": "",
+    "keywords": "",
+    "language": "",
+    "origin": "",
+    "region": "",
+    "continent": "",
+    "custom3": "",
+    "custom4": "",
+    "custom5": "",
+    "custom6": "",
+    "custom7": "",
+    "custom8": "",
+    "volumeLeveling": "",
     "kind": "mp3",
     "format": "MPEG-1 Layer 3",
     "size": "8542631",

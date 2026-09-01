@@ -3,12 +3,17 @@ Change Log
 # Versions
 
 ## Unreleased
+
+## 2.2.0 - 2026/09/02
 ### Added
 - Adds MusicBee `RatingLove` metadata to browsed and album track payloads for read-only list markers.
 - Serves locally available MusicBee artist thumbnails and pictures to StreamBee from the companion HTTP service.
+- Expands track-details responses with conductor, original-release fields, BPM, tempo, mood, language, location, custom fields, ReplayGain, and other MusicBee metadata.
+- Accepts an exact MusicBee file path in track-details requests so StreamBee phone playback receives metadata for the requested library item.
 
 ### Changed
 - Includes genre and year metadata in album-track responses and versions the affected track caches so existing libraries refresh the new fields.
+- Updates the documented protocol and generated native bridge types for the expanded track-details payload.
 
 ## 2.1.0 - 2026/08/30
 ### Added

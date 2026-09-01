@@ -22,8 +22,16 @@ pub fn track_info(ctx: &Ctx) -> HandlerResult {
     )])
 }
 
-pub fn details(ctx: &Ctx) -> HandlerResult {
-    let details = ctx.now_track_details()?;
+pub fn details(data: &Value, ctx: &Ctx) -> HandlerResult {
+    // A path-qualified request bypasses the now-playing cache and asks the host
+    // for that exact library file. This matters when Android is playing a local
+    // queue item while MusicBee is paused or playing a different track.
+    let details = data
+        .get("path")
+        .and_then(Value::as_str)
+        .filter(|path| !path.is_empty())
+        .map(|path| ctx.providers.track_details_for_path(path))
+        .unwrap_or_else(|| ctx.now_track_details())?;
     Ok(vec![(
         "nowplayingdetails".to_string(),
         ctx.wire().track_details(&details),
@@ -136,7 +144,7 @@ pub fn tag_change(data: &Value, p: &dyn Providers) -> HandlerResult {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocol::messages::{Cover, LastfmStatus, TrackInfo};
+    use crate::protocol::messages::{Cover, LastfmStatus, TrackDetails, TrackInfo};
     use crate::protocol::version::ProtocolVersion;
     use crate::providers::MockProviders;
 
@@ -156,6 +164,26 @@ mod tests {
         assert_eq!(out[0].0, "nowplayingtrack");
         assert_eq!(out[0].1["artist"], json!("Artist"));
         assert_eq!(out[0].1["path"], json!("C:\\m.mp3"));
+    }
+
+    #[test]
+    fn details_with_path_reads_the_explicit_file() {
+        let m = MockProviders {
+            track_details: TrackDetails {
+                genre: "Path Genre".into(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let path = r"C:\Music\song.mp3";
+        let out = details(&json!({"path": path}), &Ctx::new(&m, ProtocolVersion::V4)).unwrap();
+
+        assert_eq!(out[0].0, "nowplayingdetails");
+        assert_eq!(out[0].1["genre"], json!("Path Genre"));
+        assert!(m
+            .recorded()
+            .contains(&format!("track_details_for_path({path})")));
+        assert!(!m.recorded().contains(&"track_details".to_string()));
     }
 
     #[test]

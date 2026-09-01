@@ -51,6 +51,8 @@ namespace MusicBeePlugin.Ffi
                 case QueryType.CoverData: return Pack(BuildCover());
                 case QueryType.Lyrics: return Pack(BuildLyrics());
                 case QueryType.NowPlayingDetails: return Pack(BuildTrackDetails());
+                case QueryType.TrackDetailsForPath:
+                    return Pack(BuildTrackDetailsForPath(Msgpack.Deserialize<PathParams>(p)));
                 case QueryType.PlaybackPosition: return Pack(BuildPlaybackPosition());
                 case QueryType.OutputDevices: return Pack(BuildOutputDevices());
                 case QueryType.NowPlayingRating: return Pack(_track.GetNowPlayingRating() ?? string.Empty);
@@ -109,6 +111,9 @@ namespace MusicBeePlugin.Ffi
         }
 
         private TrackDetails BuildTrackDetails() => _track.GetNowPlayingTrackDetails() ?? new TrackDetails();
+
+        private TrackDetails BuildTrackDetailsForPath(PathParams p) =>
+            _track.GetTrackDetailsForPath(p?.path ?? string.Empty) ?? new TrackDetails();
 
         private PlaybackPositionResponse BuildPlaybackPosition() =>
             _track.GetPlaybackPosition() ?? new PlaybackPositionResponse();

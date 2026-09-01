@@ -136,6 +136,26 @@ impl Providers for FixtureProviders {
             grouping: "g".into(),
             rating_album: "5".into(),
             encoder: "LAME".into(),
+            conductor: "Conductor".into(),
+            original_artist: "Original Artist".into(),
+            original_album: "Original Album".into(),
+            original_year: "1999".into(),
+            bpm: "120".into(),
+            tempo: "Upbeat".into(),
+            mood: "Energetic".into(),
+            occasion: "Workout".into(),
+            keywords: "rock, live".into(),
+            language: "English".into(),
+            origin: "Collection".into(),
+            region: "North America".into(),
+            continent: "North America".into(),
+            custom3: "Custom 3".into(),
+            custom4: "Custom 4".into(),
+            custom5: "Custom 5".into(),
+            custom6: "Custom 6".into(),
+            custom7: "Custom 7".into(),
+            custom8: "Custom 8".into(),
+            volume_leveling: "Not calculated".into(),
             kind: "mp3".into(),
             format: "MPEG".into(),
             size: "1".into(),
@@ -149,6 +169,9 @@ impl Providers for FixtureProviders {
             skip_count: "0".into(),
             duration: "240000".into(),
         })
+    }
+    fn track_details_for_path(&self, _path: &str) -> Result<TrackDetails, String> {
+        self.track_details()
     }
     fn cover(&self) -> Result<Cover, String> {
         Ok(Cover {

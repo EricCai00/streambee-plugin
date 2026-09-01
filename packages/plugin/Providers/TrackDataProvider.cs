@@ -67,6 +67,19 @@ namespace MusicBeePlugin.Providers
 
         public TrackDetails GetNowPlayingTrackDetails()
         {
+            return GetTrackDetails(useNowPlaying: true, sourceFileUrl: null);
+        }
+
+        public TrackDetails GetTrackDetailsForPath(string sourceFileUrl)
+        {
+            if (string.IsNullOrWhiteSpace(sourceFileUrl))
+                return new TrackDetails();
+
+            return GetTrackDetails(useNowPlaying: false, sourceFileUrl: sourceFileUrl);
+        }
+
+        private TrackDetails GetTrackDetails(bool useNowPlaying, string sourceFileUrl)
+        {
             // Use bulk API to get comprehensive track details efficiently
             var metadataFields = new[]
             {
@@ -80,12 +93,37 @@ namespace MusicBeePlugin.Providers
                 Plugin.MetaDataType.Publisher,
                 Plugin.MetaDataType.RatingAlbum,
                 Plugin.MetaDataType.Composer,
+                Plugin.MetaDataType.Conductor,
                 Plugin.MetaDataType.Comment,
-                Plugin.MetaDataType.Encoder
+                Plugin.MetaDataType.Encoder,
+                Plugin.MetaDataType.OriginalArtist,
+                // MusicBee exposes the Properties/Tags (2) "original album"
+                // field through its OriginalTitle metadata type.
+                Plugin.MetaDataType.OriginalTitle,
+                Plugin.MetaDataType.OriginalYear,
+                Plugin.MetaDataType.BeatsPerMin,
+                Plugin.MetaDataType.Tempo,
+                Plugin.MetaDataType.Mood,
+                Plugin.MetaDataType.Occasion,
+                Plugin.MetaDataType.Keywords,
+                Plugin.MetaDataType.Language,
+                Plugin.MetaDataType.Origin,
+                // Custom 1/2 are user-labelled in MusicBee; StreamBee exposes
+                // the labels used by the Properties/Tags (2) view.
+                Plugin.MetaDataType.Custom1,
+                Plugin.MetaDataType.Custom2,
+                Plugin.MetaDataType.Custom3,
+                Plugin.MetaDataType.Custom4,
+                Plugin.MetaDataType.Custom5,
+                Plugin.MetaDataType.Custom6,
+                Plugin.MetaDataType.Custom7,
+                Plugin.MetaDataType.Custom8
             };
 
             var metadataResults = new string[metadataFields.Length];
-            var metadataSuccess = _api.NowPlaying_GetFileTags(metadataFields, out metadataResults);
+            var metadataSuccess = useNowPlaying
+                ? _api.NowPlaying_GetFileTags(metadataFields, out metadataResults)
+                : _api.Library_GetFileTags(sourceFileUrl, metadataFields, out metadataResults);
 
             // Raw values only; the empty-albumArtist -> "Unknown Artist" fallback
             // lives in the Rust V4 wire codec now.
@@ -101,8 +139,28 @@ namespace MusicBeePlugin.Providers
                 publisher = string.Empty,
                 ratingAlbum = string.Empty,
                 composer = string.Empty,
+                conductor = string.Empty,
                 comment = string.Empty,
                 encoder = string.Empty,
+                originalArtist = string.Empty,
+                originalAlbum = string.Empty,
+                originalYear = string.Empty,
+                bpm = string.Empty,
+                tempo = string.Empty,
+                mood = string.Empty,
+                occasion = string.Empty,
+                keywords = string.Empty,
+                language = string.Empty,
+                origin = string.Empty,
+                region = string.Empty,
+                continent = string.Empty,
+                custom3 = string.Empty,
+                custom4 = string.Empty,
+                custom5 = string.Empty,
+                custom6 = string.Empty,
+                custom7 = string.Empty,
+                custom8 = string.Empty,
+                volumeLeveling = string.Empty,
             };
 
             if (metadataSuccess && metadataResults.Length >= metadataFields.Length)
@@ -117,23 +175,48 @@ namespace MusicBeePlugin.Providers
                 details.publisher = metadataResults[7].Cleanup();
                 details.ratingAlbum = metadataResults[8].Cleanup();
                 details.composer = metadataResults[9].Cleanup();
-                details.comment = metadataResults[10].Cleanup();
-                details.encoder = metadataResults[11].Cleanup();
+                details.conductor = metadataResults[10].Cleanup();
+                details.comment = metadataResults[11].Cleanup();
+                details.encoder = metadataResults[12].Cleanup();
+                details.originalArtist = metadataResults[13].Cleanup();
+                details.originalAlbum = metadataResults[14].Cleanup();
+                details.originalYear = metadataResults[15].Cleanup();
+                details.bpm = metadataResults[16].Cleanup();
+                details.tempo = metadataResults[17].Cleanup();
+                details.mood = metadataResults[18].Cleanup();
+                details.occasion = metadataResults[19].Cleanup();
+                details.keywords = metadataResults[20].Cleanup();
+                details.language = metadataResults[21].Cleanup();
+                details.origin = metadataResults[22].Cleanup();
+                details.region = metadataResults[23].Cleanup();
+                details.continent = metadataResults[24].Cleanup();
+                details.custom3 = metadataResults[25].Cleanup();
+                details.custom4 = metadataResults[26].Cleanup();
+                details.custom5 = metadataResults[27].Cleanup();
+                details.custom6 = metadataResults[28].Cleanup();
+                details.custom7 = metadataResults[29].Cleanup();
+                details.custom8 = metadataResults[30].Cleanup();
             }
 
-            // Get file properties (these use different API methods)
-            details.kind = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.Kind).Cleanup();
-            details.format = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.Format).Cleanup();
-            details.size = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.Size).Cleanup();
-            details.channels = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.Channels).Cleanup();
-            details.sampleRate = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.SampleRate).Cleanup();
-            details.bitrate = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.Bitrate).Cleanup();
-            details.dateModified = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.DateModified).Cleanup();
-            details.dateAdded = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.DateAdded).Cleanup();
-            details.lastPlayed = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.LastPlayed).Cleanup();
-            details.playCount = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.PlayCount).Cleanup();
-            details.skipCount = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.SkipCount).Cleanup();
-            details.duration = _api.NowPlaying_GetFileProperty(Plugin.FilePropertyType.Duration).Cleanup();
+            // Get file properties (these use different API methods). Use the
+            // library overload for an explicit path so local Android playback
+            // does not accidentally read MusicBee's current file.
+            Func<Plugin.FilePropertyType, string> getFileProperty = type => useNowPlaying
+                ? _api.NowPlaying_GetFileProperty(type)
+                : _api.Library_GetFileProperty(sourceFileUrl, type);
+            details.kind = getFileProperty(Plugin.FilePropertyType.Kind).Cleanup();
+            details.format = getFileProperty(Plugin.FilePropertyType.Format).Cleanup();
+            details.size = getFileProperty(Plugin.FilePropertyType.Size).Cleanup();
+            details.channels = getFileProperty(Plugin.FilePropertyType.Channels).Cleanup();
+            details.sampleRate = getFileProperty(Plugin.FilePropertyType.SampleRate).Cleanup();
+            details.bitrate = getFileProperty(Plugin.FilePropertyType.Bitrate).Cleanup();
+            details.dateModified = getFileProperty(Plugin.FilePropertyType.DateModified).Cleanup();
+            details.dateAdded = getFileProperty(Plugin.FilePropertyType.DateAdded).Cleanup();
+            details.lastPlayed = getFileProperty(Plugin.FilePropertyType.LastPlayed).Cleanup();
+            details.playCount = getFileProperty(Plugin.FilePropertyType.PlayCount).Cleanup();
+            details.skipCount = getFileProperty(Plugin.FilePropertyType.SkipCount).Cleanup();
+            details.duration = getFileProperty(Plugin.FilePropertyType.Duration).Cleanup();
+            details.volumeLeveling = getFileProperty(Plugin.FilePropertyType.ReplayGainTrack).Cleanup();
 
             return details;
         }

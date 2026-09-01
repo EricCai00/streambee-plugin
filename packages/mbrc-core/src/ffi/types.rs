@@ -129,6 +129,10 @@ pub enum QueryType {
     LibraryTrackPaths = 32,
     LibraryTracksForPaths = 33,
     LibrarySyncDelta = 34,
+    /// Read the full track-details payload for an explicit library file path.
+    /// This is used when Android is playing a local queue item, so the query
+    /// does not accidentally read MusicBee's independently playing track.
+    TrackDetailsForPath = 35,
 }
 
 /// Command types for the fat `execute_command` callback (C# mutates state).

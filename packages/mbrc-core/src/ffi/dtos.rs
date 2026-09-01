@@ -109,9 +109,9 @@ pub struct AlbumCoverParams {
     pub client_hash: String,
 }
 
-/// `ArtworkRawForPath` query: the representative track path whose raw MusicBee
-/// artwork the host returns (base64). The core decodes, resizes, hashes, and
-/// stores it during a cover-cache build.
+/// Path-qualified queries: the track path whose MusicBee data the host returns.
+/// `ArtworkRawForPath` uses the path for raw artwork; `TrackDetailsForPath` uses
+/// it for full metadata and file properties.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct PathParams {
     pub path: String,

@@ -271,7 +271,7 @@ pub fn dispatch(ctx: &Ctx, context: &str, data: &Value) -> Option<HandlerResult>
         "playeroutput" => player::output(data, ctx),
         "playeroutputswitch" => player::output_switch(data, ctx),
         "nowplayingtrack" => track::track_info(ctx),
-        "nowplayingdetails" => track::details(ctx),
+        "nowplayingdetails" => track::details(data, ctx),
         "nowplayingposition" => track::position(data, p),
         "nowplayingcover" => track::cover(ctx),
         "nowplayinglyrics" => track::lyrics(ctx),

@@ -55,6 +55,7 @@ pub trait Providers: Send + Sync {
     fn playback_position(&self) -> Result<PlaybackPositionResponse, String>;
     fn track_info(&self) -> Result<TrackInfo, String>;
     fn track_details(&self) -> Result<TrackDetails, String>;
+    fn track_details_for_path(&self, path: &str) -> Result<TrackDetails, String>;
     fn cover(&self) -> Result<Cover, String>;
     fn lyrics(&self) -> Result<Lyrics, String>;
     fn rating(&self) -> Result<String, String>;
@@ -224,6 +225,14 @@ impl Providers for FfiProviders {
     }
     fn track_details(&self) -> Result<TrackDetails, String> {
         self.callbacks.query_no_params(QueryType::NowPlayingDetails)
+    }
+    fn track_details_for_path(&self, path: &str) -> Result<TrackDetails, String> {
+        self.callbacks.query(
+            QueryType::TrackDetailsForPath,
+            &PathParams {
+                path: path.to_string(),
+            },
+        )
     }
     fn cover(&self) -> Result<Cover, String> {
         self.callbacks.query_no_params(QueryType::CoverData)
@@ -519,6 +528,9 @@ impl Providers for NullProviders {
     fn track_details(&self) -> Result<TrackDetails, String> {
         Ok(TrackDetails::default())
     }
+    fn track_details_for_path(&self, _path: &str) -> Result<TrackDetails, String> {
+        Ok(TrackDetails::default())
+    }
     fn cover(&self) -> Result<Cover, String> {
         Ok(Cover::default())
     }
@@ -770,6 +782,10 @@ impl Providers for MockProviders {
     }
     fn track_details(&self) -> Result<TrackDetails, String> {
         self.record("track_details");
+        Ok(self.track_details.clone())
+    }
+    fn track_details_for_path(&self, path: &str) -> Result<TrackDetails, String> {
+        self.record(format!("track_details_for_path({path})"));
         Ok(self.track_details.clone())
     }
     fn cover(&self) -> Result<Cover, String> {

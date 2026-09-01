@@ -30,6 +30,12 @@ namespace MusicBeePlugin.Providers
         TrackDetails GetNowPlayingTrackDetails();
 
         /// <summary>
+        ///     Gets detailed metadata for a specific library file path.
+        ///     This is used when the Android app is playing a local queue item.
+        /// </summary>
+        TrackDetails GetTrackDetailsForPath(string sourceFileUrl);
+
+        /// <summary>
         ///     Gets the current playback position and total duration.
         /// </summary>
         PlaybackPositionResponse GetPlaybackPosition();

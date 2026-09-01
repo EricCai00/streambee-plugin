@@ -50,10 +50,30 @@ namespace MusicBeePlugin.Ffi
         public string discCount { get; set; }
         public string publisher { get; set; }
         public string composer { get; set; }
+        public string conductor { get; set; }
         public string comment { get; set; }
         public string grouping { get; set; }
         public string ratingAlbum { get; set; }
         public string encoder { get; set; }
+        public string originalArtist { get; set; }
+        public string originalAlbum { get; set; }
+        public string originalYear { get; set; }
+        public string bpm { get; set; }
+        public string tempo { get; set; }
+        public string mood { get; set; }
+        public string occasion { get; set; }
+        public string keywords { get; set; }
+        public string language { get; set; }
+        public string origin { get; set; }
+        public string region { get; set; }
+        public string continent { get; set; }
+        public string custom3 { get; set; }
+        public string custom4 { get; set; }
+        public string custom5 { get; set; }
+        public string custom6 { get; set; }
+        public string custom7 { get; set; }
+        public string custom8 { get; set; }
+        public string volumeLeveling { get; set; }
         public string kind { get; set; }
         public string format { get; set; }
         public string size { get; set; }
