@@ -30,6 +30,13 @@ namespace MusicBeePlugin
         /// <summary>The preferences panel, built lazily in <see cref="Configure" />.</summary>
         private ConfigurationPanel _configPanel;
 
+        /// <summary>
+        ///     The Tools menu item registered with MusicBee. Keeping the returned
+        ///     item also makes the registration explicit and lets a later plugin
+        ///     lifecycle clean-up detach it safely if MusicBee asks us to close.
+        /// </summary>
+        private ToolStripItem _toolsMenuItem;
+
         /// <summary>Plugin version string, shown in the preferences panel.</summary>
         private string _version;
 
@@ -106,14 +113,11 @@ namespace MusicBeePlugin
                 if (_api.ApiRevision < MinApiRevision)
                     return _about;
 
+                // Register this before booting the Rust host. MusicBee expects menu
+                // items to be added during Initialise; doing it first means a slow
+                // or degraded core startup cannot prevent the entry from appearing.
+                RegisterToolsMenu();
                 InitializeHost(_version, apiInterfacePtr);
-
-                // A Tools menu entry opens the same settings dialog as the Configure
-                // button, matching the classic plugin's layout.
-                _api.MB_AddMenuItem(
-                    "mnuTools/StreamBee Plugin",
-                    "StreamBee Plugin: open settings",
-                    (sender, args) => OpenSettingsDialog());
             }
             catch (Exception ex)
             {
@@ -121,6 +125,29 @@ namespace MusicBeePlugin
             }
 
             return _about;
+        }
+
+        /// <summary>
+        ///     Adds the StreamBee settings command to MusicBee's Tools menu.
+        ///     MusicBee invokes plugin initialisation on its UI thread, so keep this
+        ///     call synchronous and retain the returned item for the plugin lifetime.
+        /// </summary>
+        private void RegisterToolsMenu()
+        {
+            if (_toolsMenuItem != null)
+                return;
+
+            try
+            {
+                _toolsMenuItem = _api.MB_AddMenuItem(
+                    "mnuTools/StreamBee",
+                    "StreamBee: open settings",
+                    (sender, args) => OpenSettingsDialog());
+            }
+            catch (Exception ex)
+            {
+                LogToFallback("Tools menu registration failed", ex);
+            }
         }
 
         /// <summary>
@@ -240,6 +267,7 @@ namespace MusicBeePlugin
         {
             _host?.Dispose();
             _host = null;
+            _toolsMenuItem = null;
         }
 
         /// <summary>
