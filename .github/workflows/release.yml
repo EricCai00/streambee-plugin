@@ -159,10 +159,10 @@ jobs:
         with:
           name: StreamBee Plugin ${{ needs.build.outputs.version }}
           files: |
-            build/dist/musicbee_remote_${{ needs.build.outputs.version }}.exe
-            build/dist/musicbee_remote_${{ needs.build.outputs.version }}.exe.sha512
-            build/dist/musicbee_remote_${{ needs.build.outputs.version }}.zip
-            build/dist/musicbee_remote_${{ needs.build.outputs.version }}.zip.sha512
+            build/dist/streambee_plugin_${{ needs.build.outputs.version }}.exe
+            build/dist/streambee_plugin_${{ needs.build.outputs.version }}.exe.sha512
+            build/dist/streambee_plugin_${{ needs.build.outputs.version }}.zip
+            build/dist/streambee_plugin_${{ needs.build.outputs.version }}.zip.sha512
             build/dist/manifest.json
             build/dist/manifest.json.minisig
           generate_release_notes: true
@@ -181,7 +181,7 @@ jobs:
 
             ```powershell
             cd Downloads
-            Get-FileHash -Path .\musicbee_remote_${{ needs.build.outputs.version }}.exe -Algorithm SHA512
+            Get-FileHash -Path .\streambee_plugin_${{ needs.build.outputs.version }}.exe -Algorithm SHA512
             ```
 
             Ensure that the Hash matches the one in the corresponding `.sha512` file.
@@ -200,7 +200,7 @@ jobs:
             **With the GitHub CLI** (already installed for many, `winget install GitHub.cli`):
 
             ```
-            gh attestation verify musicbee_remote_${{ needs.build.outputs.version }}.zip --repo ${{ github.repository }}
+            gh attestation verify streambee_plugin_${{ needs.build.outputs.version }}.zip --repo ${{ github.repository }}
             ```
 
             **With [minisign](https://jedisct1.github.io/minisign/)**, which also works

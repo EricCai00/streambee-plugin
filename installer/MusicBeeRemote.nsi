@@ -4,7 +4,7 @@
 !include FileFunc.nsh
 
 !define PLUGIN_NAME "StreamBee Plugin"
-!define PLUGIN_NAME_ALT "musicbee_remote"
+!define PLUGIN_NAME_ALT "streambee_plugin"
 ; Version is set from environment variable during CI build
 !define PLUGIN_VERSION "$%PLUGIN_VERSION%"
 !define PLUGIN_PUBLISHER "Konstantinos Paparas (kelsos)"

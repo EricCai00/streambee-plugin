@@ -71,7 +71,7 @@ for StreamBee's on-device playback mode.
 
 When a packaged release is available:
 
-1. Download `musicbee_remote_X.Y.Z.exe` from
+1. Download `streambee_plugin_X.Y.Z.exe` from
    [Releases](https://github.com/EricCai00/mbrc-plugin/releases).
 2. Run the installer and let it detect MusicBee.
 3. Restart MusicBee.
@@ -79,7 +79,7 @@ When a packaged release is available:
 
 ### Manual ZIP installation
 
-1. Download and extract `musicbee_remote_X.Y.Z.zip`.
+1. Download and extract `streambee_plugin_X.Y.Z.zip`.
 2. Copy these files into the MusicBee `Plugins` directory:
    - `mb_remote.dll`
    - `mbrc_core.dll`

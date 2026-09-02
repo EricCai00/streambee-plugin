@@ -43,7 +43,7 @@ runs:
       run: |
         # build/dist is fixed rather than an input: MusicBeeRemote.nsi pulls its
         # payload from a hardcoded ..\build\dist.
-        $base = "musicbee_remote_$env:VERSION"
+        $base = "streambee_plugin_$env:VERSION"
         echo "BASE=$base" >> $env:GITHUB_OUTPUT
         echo "INSTALLER=build/dist/$base.exe" >> $env:GITHUB_OUTPUT
         echo "ZIP=build/dist/$base.zip" >> $env:GITHUB_OUTPUT
