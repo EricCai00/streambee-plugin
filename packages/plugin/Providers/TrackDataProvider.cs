@@ -454,19 +454,25 @@ namespace MusicBeePlugin.Providers
             switch (status)
             {
                 case LastfmStatus.Love:
-                    tagValue = "Llfm";
+                    tagValue = "L";
                     break;
                 case LastfmStatus.Ban:
-                    tagValue = "Blfm";
+                    tagValue = "B";
                     break;
                 case LastfmStatus.Normal:
-                    tagValue = "lfm";
+                    tagValue = string.Empty;
                     break;
                 default:
                     return false;
             }
 
-            return _api.Library_SetFileTag(fileUrl, Plugin.MetaDataType.RatingLove, tagValue);
+            if (!_api.Library_SetFileTag(fileUrl, Plugin.MetaDataType.RatingLove, tagValue))
+                return false;
+
+            var committed = _api.Library_CommitTagsToFile(fileUrl);
+            if (committed)
+                _api.MB_RefreshPanels();
+            return committed;
         }
 
         #endregion

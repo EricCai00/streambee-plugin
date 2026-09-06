@@ -36,6 +36,20 @@ environment is preferable.
 - A formal release removes `VersionSuffix`. Start again at `dev1` when
   development moves to the next stable base version.
 
+## GitHub release publishing
+
+- When asked to publish the Android app or MusicBee plugin as a GitHub Release,
+  build and package the release artifacts in the local workspace, then upload
+  those exact local files with `gh release create` or `gh release upload`. Do
+  not trigger or rely on GitHub Actions, GitHub-hosted runners, or GitHub's
+  online build/packaging workflow to produce release binaries.
+- For the plugin, use the local Release toolchain with
+  `.\build.ps1 -Configuration Release`, create the installer/ZIP and release
+  metadata locally, verify the hashes and any required release signature, and
+  upload the local artifacts. If local NSIS tooling or release-signing
+  credentials are unavailable, report the blocker; do not fall back to a
+  GitHub-hosted build.
+
 ## Local MusicBee plugin deployment
 
 For routine local plugin development, do not run the installer after every

@@ -1452,6 +1452,7 @@ Set `album_artists: true` to browse album artists instead of track artists.
         "album_artist": "Album Artist",
         "genre": "Rock",
         "year": "2024",
+        "language": "English",
         "loved": true
       }
     ]
@@ -1549,6 +1550,7 @@ genre → artists → albums → tracks.
       "album_artist": "Album Artist",
       "genre": "Rock",
       "year": "2024",
+      "language": "English",
       "loved": true
     }
   ]
@@ -1966,11 +1968,13 @@ Note: `cover` field is omitted when null (status 1 or 404).
   "album_artist": "string",
   "genre": "string",
   "year": "string",
+  "language": "string",
   "loved": false
 }
 ```
 
-`loved` reflects MusicBee's `RatingLove`/Last.fm love flag. It is library metadata;
+`language` contains MusicBee's Language tag when present. `loved` reflects MusicBee's
+`RatingLove`/Last.fm love flag. Both are library metadata;
 clients may render it read-only without changing the now-playing rating workflow.
 
 #### NowPlayingListTrack

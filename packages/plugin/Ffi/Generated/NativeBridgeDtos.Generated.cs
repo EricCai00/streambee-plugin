@@ -149,6 +149,7 @@ namespace MusicBeePlugin.Ffi
         public string album_artist { get; set; }
         public string genre { get; set; }
         public string year { get; set; }
+        public string language { get; set; }
         public bool loved { get; set; }
     }
 
@@ -223,6 +224,12 @@ namespace MusicBeePlugin.Ffi
     public class SetLfmRatingParams
     {
         public string status { get; set; }
+    }
+
+    public class AddTrackToPlaylistParams
+    {
+        public string playlist_url { get; set; }
+        public string track_path { get; set; }
     }
 
     public class IndexParams

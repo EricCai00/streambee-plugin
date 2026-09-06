@@ -180,6 +180,8 @@ pub enum CommandType {
     // Set MusicBee's status-bar background-task text (host-only UI). The core
     // uses it to surface cover-cache build progress now that it owns the build.
     SetBackgroundTaskMessage = 29,
+    // Append one library file to a MusicBee playlist.
+    PlaylistAddTrack = 30,
 }
 
 /// Host -> core queries (request/response), the mirror of [`QueryType`] in the

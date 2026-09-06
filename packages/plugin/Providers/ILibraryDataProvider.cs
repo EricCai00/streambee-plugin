@@ -148,7 +148,7 @@ namespace MusicBeePlugin.Providers
 
         /// <summary>
         ///     Reads the browse tags (artist, title, album, album artist, genre,
-        ///     track no, disc, year, love) for each given path - one bulk Library_GetFileTags
+        ///     track no, disc, year, language, love) for each given path - one bulk Library_GetFileTags
         ///     per path. The core calls this for a single browse page's slice only,
         ///     to fill its path-keyed tag cache lazily (never the whole library).
         /// </summary>

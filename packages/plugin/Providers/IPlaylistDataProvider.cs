@@ -71,6 +71,14 @@ namespace MusicBeePlugin.Providers
         bool PlayPlaylist(string playlistUrl);
 
         /// <summary>
+        ///     Appends one library file to a MusicBee playlist.
+        /// </summary>
+        /// <param name="playlistUrl">URL/path of the playlist</param>
+        /// <param name="trackPath">Local file path of the track</param>
+        /// <returns>True if successful</returns>
+        bool AddTrackToPlaylist(string playlistUrl, string trackPath);
+
+        /// <summary>
         ///     Gets all available playlists.
         ///     Uses yield return for streaming results and proper query cleanup.
         /// </summary>

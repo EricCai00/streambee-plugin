@@ -11,10 +11,10 @@
 
 use crate::ffi::callbacks::SafeCallbacks;
 use crate::ffi::dtos::{
-    AlbumCoverParams, BatchMetadataParams, BrowseParams, IndexParams, MoveParams,
-    NowPlayingQueueParams, PaginationParams, PathParams, PathsParams, QueryParams, SetBoolParams,
-    SetIntParams, SetLfmRatingParams, SetRepeatParams, StringValueParams, SyncDeltaParams,
-    TagChangeParams,
+    AddTrackToPlaylistParams, AlbumCoverParams, BatchMetadataParams, BrowseParams, IndexParams,
+    MoveParams, NowPlayingQueueParams, PaginationParams, PathParams, PathsParams, QueryParams,
+    SetBoolParams, SetIntParams, SetLfmRatingParams, SetRepeatParams, StringValueParams,
+    SyncDeltaParams, TagChangeParams,
 };
 use crate::ffi::types::{CommandType, QueryType};
 use crate::protocol::messages::{
@@ -127,6 +127,7 @@ pub trait Providers: Send + Sync {
     // Playlists.
     fn playlists(&self, offset: i32, limit: i32) -> Result<Page<Playlist>, String>;
     fn play_playlist(&self, url: &str) -> Result<(), String>;
+    fn add_track_to_playlist(&self, playlist_url: &str, track_path: &str) -> Result<(), String>;
 
     // System.
     fn plugin_version(&self) -> Result<String, String>;
@@ -449,6 +450,15 @@ impl Providers for FfiProviders {
             },
         )
     }
+    fn add_track_to_playlist(&self, playlist_url: &str, track_path: &str) -> Result<(), String> {
+        self.callbacks.execute_command(
+            CommandType::PlaylistAddTrack,
+            &AddTrackToPlaylistParams {
+                playlist_url: playlist_url.to_string(),
+                track_path: track_path.to_string(),
+            },
+        )
+    }
     fn plugin_version(&self) -> Result<String, String> {
         self.callbacks.query_no_params(QueryType::PluginVersion)
     }
@@ -649,6 +659,9 @@ impl Providers for NullProviders {
         Ok(Page::default())
     }
     fn play_playlist(&self, _url: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn add_track_to_playlist(&self, _playlist_url: &str, _track_path: &str) -> Result<(), String> {
         Ok(())
     }
     fn plugin_version(&self) -> Result<String, String> {
@@ -935,6 +948,12 @@ impl Providers for MockProviders {
     }
     fn play_playlist(&self, url: &str) -> Result<(), String> {
         self.record(format!("play_playlist({url})"));
+        Ok(())
+    }
+    fn add_track_to_playlist(&self, playlist_url: &str, track_path: &str) -> Result<(), String> {
+        self.record(format!(
+            "add_track_to_playlist({playlist_url},{track_path})"
+        ));
         Ok(())
     }
     fn plugin_version(&self) -> Result<String, String> {

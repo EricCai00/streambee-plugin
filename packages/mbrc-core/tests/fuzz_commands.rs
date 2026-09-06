@@ -99,4 +99,5 @@ const KNOWN_CONTEXTS: &[&str] = &[
     "librarysearchartist",
     "nowplayingsearch",
     "playlistplay",
+    "playlistaddtrack",
 ];

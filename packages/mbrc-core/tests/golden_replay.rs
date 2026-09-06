@@ -43,6 +43,7 @@ fn track() -> Track {
         album_artist: "AlbumArtist".into(),
         genre: "Rock".into(),
         year: "2026".into(),
+        language: "English".into(),
         loved: true,
     }
 }
@@ -388,6 +389,9 @@ impl Providers for FixtureProviders {
         })
     }
     fn play_playlist(&self, _u: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn add_track_to_playlist(&self, _playlist_url: &str, _track_path: &str) -> Result<(), String> {
         Ok(())
     }
     fn plugin_version(&self) -> Result<String, String> {

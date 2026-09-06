@@ -281,6 +281,8 @@ pub struct Track {
     pub genre: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub year: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub language: String,
     /// MusicBee/Last.fm love flag. This is library metadata only; list clients
     /// render it read-only and continue to use `nowplayinglfmrating` for edits.
     #[serde(default)]

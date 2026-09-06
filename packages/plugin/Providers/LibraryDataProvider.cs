@@ -32,14 +32,14 @@ namespace MusicBeePlugin.Providers
             Plugin.MetaDataType.Artist, Plugin.MetaDataType.TrackTitle, Plugin.MetaDataType.Album,
             Plugin.MetaDataType.AlbumArtist, Plugin.MetaDataType.Genre,
             Plugin.MetaDataType.TrackNo, Plugin.MetaDataType.DiscNo, Plugin.MetaDataType.Year,
-            Plugin.MetaDataType.RatingLove,
+            Plugin.MetaDataType.Language, Plugin.MetaDataType.RatingLove,
         };
 
         private static readonly Plugin.MetaDataType[] AlbumTrackFields =
         {
             Plugin.MetaDataType.Artist, Plugin.MetaDataType.TrackTitle, Plugin.MetaDataType.AlbumArtist,
             Plugin.MetaDataType.TrackNo, Plugin.MetaDataType.DiscNo, Plugin.MetaDataType.Genre,
-            Plugin.MetaDataType.Year, Plugin.MetaDataType.RatingLove,
+            Plugin.MetaDataType.Year, Plugin.MetaDataType.Language, Plugin.MetaDataType.RatingLove,
         };
 
         private static readonly Plugin.MetaDataType[] ArtistAlbumFields =
@@ -205,7 +205,8 @@ namespace MusicBeePlugin.Providers
                     trackno = ParseTag(tags, 5),
                     disc = ParseTag(tags, 6),
                     year = Tag(tags, 7).Cleanup(),
-                    loved = IsLovedValue(Tag(tags, 8)),
+                    language = Tag(tags, 8).Cleanup(),
+                    loved = IsLovedValue(Tag(tags, 9)),
                     src = currentTrack
                 };
             }
@@ -232,7 +233,7 @@ namespace MusicBeePlugin.Providers
                 _api.Library_GetFileTags(currentTrack, AlbumTrackFields, out var tags);
 
                 // Album remains implicit in this hierarchical response, while
-                // genre/year/loved are included for album-detail metadata.
+                // genre/year/language/loved are included for album-detail metadata.
                 yield return new Track
                 {
                     artist = Tag(tags, 0),
@@ -244,7 +245,8 @@ namespace MusicBeePlugin.Providers
                     album = string.Empty,
                     genre = Tag(tags, 5).Cleanup(),
                     year = Tag(tags, 6).Cleanup(),
-                    loved = IsLovedValue(Tag(tags, 7)),
+                    language = Tag(tags, 7).Cleanup(),
+                    loved = IsLovedValue(Tag(tags, 8)),
                 };
             }
         }
@@ -409,11 +411,23 @@ namespace MusicBeePlugin.Providers
             if (string.IsNullOrWhiteSpace(trackPath))
                 return false;
 
-            return _api.Library_SetFileTag(
+            if (!_api.Library_SetFileTag(
                 trackPath,
                 Plugin.MetaDataType.RatingLove,
-                loved ? "Llfm" : "lfm"
-            );
+                // MusicBee's RatingLove API uses L for loved and an empty
+                // value for normal. The old Llfm/lfm values make the API call
+                // report success but do not change the file's love state.
+                loved ? "L" : string.Empty
+            ))
+                return false;
+
+            // Library_SetFileTag changes MusicBee's in-memory tag. Commit the
+            // exact path as well, otherwise a path-qualified request can look
+            // successful until MusicBee reloads the file.
+            var committed = _api.Library_CommitTagsToFile(trackPath);
+            if (committed)
+                _api.MB_RefreshPanels();
+            return committed;
         }
 
         public string GetLyricsForTrack(string trackPath)
@@ -547,7 +561,8 @@ namespace MusicBeePlugin.Providers
                     trackno = ParseTag(tags, 5),
                     disc = ParseTag(tags, 6),
                     year = Tag(tags, 7).Cleanup(),
-                    loved = IsLovedValue(Tag(tags, 8)),
+                    language = Tag(tags, 8).Cleanup(),
+                    loved = IsLovedValue(Tag(tags, 9)),
                     src = path,
                 });
             }

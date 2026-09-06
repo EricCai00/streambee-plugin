@@ -816,6 +816,7 @@ mod tests {
                 album_artist: "aa".into(),
                 genre: "Rock".into(),
                 year: "2026".into(),
+                language: "English".into(),
                 loved: true,
                 ..Default::default() // album remains implicit
             }],
@@ -828,6 +829,7 @@ mod tests {
         assert!(item.get("album").is_none());
         assert_eq!(item["genre"], json!("Rock"));
         assert_eq!(item["year"], json!("2026"));
+        assert_eq!(item["language"], json!("English"));
         assert_eq!(item["loved"], json!(true));
     }
 

@@ -12,7 +12,7 @@ namespace MusicBeeRemote.Core.Tests.Providers
     public sealed class LibraryDataProviderMediaTests
     {
         [Fact]
-        public void GetTracksForPaths_MapsMusicBeeLoveStatus()
+        public void GetTracksForPaths_MapsMusicBeeLanguageAndLoveStatus()
         {
             Plugin.MetaDataType[] requestedFields = null;
             var api = new Plugin.MusicBeeApiInterface
@@ -23,7 +23,7 @@ namespace MusicBeeRemote.Core.Tests.Providers
                     tags = new[]
                     {
                         "Artist", "Title", "Album", "Album Artist", "Rock",
-                        "1", "1", "2026", "Llfm"
+                        "1", "1", "2026", "English", "Llfm"
                     };
                     return true;
                 }
@@ -33,11 +33,13 @@ namespace MusicBeeRemote.Core.Tests.Providers
                 .Single();
 
             requestedFields.Should().Contain(Plugin.MetaDataType.RatingLove);
+            requestedFields.Should().Contain(Plugin.MetaDataType.Language);
+            track.language.Should().Be("English");
             track.loved.Should().BeTrue();
         }
 
         [Fact]
-        public void GetAlbumTracks_MapsGenreYearAndLoveStatus()
+        public void GetAlbumTracks_MapsGenreYearLanguageAndLoveStatus()
         {
             var nextFile = true;
             var api = new Plugin.MusicBeeApiInterface
@@ -54,7 +56,8 @@ namespace MusicBeeRemote.Core.Tests.Providers
                 {
                     tags = new[]
                     {
-                        "Artist", "Title", "Album Artist", "2", "1", "Trip-Hop", "1998", "L"
+                        "Artist", "Title", "Album Artist", "2", "1", "Trip-Hop", "1998",
+                        "English", "L"
                     };
                     return true;
                 }
@@ -65,7 +68,40 @@ namespace MusicBeeRemote.Core.Tests.Providers
 
             track.genre.Should().Be("Trip-Hop");
             track.year.Should().Be("1998");
+            track.language.Should().Be("English");
             track.loved.Should().BeTrue();
+        }
+
+        [Fact]
+        public void SetTrackLoved_UsesMusicBeeLoveValuesAndCommitsExactPath()
+        {
+            Plugin.MetaDataType capturedField = default;
+            string capturedValue = null;
+            string committedPath = null;
+            var api = new Plugin.MusicBeeApiInterface
+            {
+                Library_SetFileTag = (path, field, value) =>
+                {
+                    capturedField = field;
+                    capturedValue = value;
+                    return true;
+                },
+                Library_CommitTagsToFile = path =>
+                {
+                    committedPath = path;
+                    return true;
+                }
+            };
+
+            var provider = new LibraryDataProvider(api);
+            provider.SetTrackLoved(@"D:\Music\phone-track.flac", true).Should().BeTrue();
+
+            capturedField.Should().Be(Plugin.MetaDataType.RatingLove);
+            capturedValue.Should().Be("L");
+            committedPath.Should().Be(@"D:\Music\phone-track.flac");
+
+            provider.SetTrackLoved(@"D:\Music\phone-track.flac", false).Should().BeTrue();
+            capturedValue.Should().BeEmpty();
         }
 
         [Fact]

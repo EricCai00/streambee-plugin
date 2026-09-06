@@ -64,6 +64,7 @@ namespace MusicBeePlugin.Ffi
                 case CommandType.SetLfmRating: return ApplyLfmRating(p);
                 case CommandType.OutputSwitch: return _player.SetOutputDevice(Str(p));
                 case CommandType.PlaylistPlay: return _playlist.PlayPlaylist(Str(p));
+                case CommandType.PlaylistAddTrack: return ApplyAddTrackToPlaylist(p);
                 case CommandType.LibraryPlayAll: return _playlist.PlayAllLibrary(Bool(p));
                 case CommandType.NowPlayingListPlay: return _playlist.PlayNowPlayingByIndex(Index(p));
                 case CommandType.NowPlayingListRemove: return _playlist.RemoveFromNowPlayingList(Index(p));
@@ -98,6 +99,15 @@ namespace MusicBeePlugin.Ffi
                 return false;
             }
             return _track.SetNowPlayingLastfmStatus(status);
+        }
+
+        private bool ApplyAddTrackToPlaylist(byte[] p)
+        {
+            var dto = Msgpack.Deserialize<AddTrackToPlaylistParams>(p);
+            if (string.IsNullOrWhiteSpace(dto.playlist_url) ||
+                string.IsNullOrWhiteSpace(dto.track_path))
+                return false;
+            return _playlist.AddTrackToPlaylist(dto.playlist_url, dto.track_path);
         }
 
         private bool ApplyMove(byte[] p)

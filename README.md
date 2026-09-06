@@ -38,7 +38,8 @@ for StreamBee's on-device playback mode.
   applies the same client-address filter as the command server.
 - Exposes track artwork, local MusicBee artist pictures, favorite state, lyrics, and completed-play
   reporting for phone playback.
-- Includes read-only loved-track metadata plus album genre and year in library track responses.
+- Includes language and read-only loved-track metadata plus album genre and year in library track
+  responses.
 - Reports qualifying StreamBee plays back to MusicBee, updating Play Count and Last Played and
   optionally using MusicBee's configured Last.fm account.
 - Returns synchronized, unsynchronized, cached, or provider-supplied lyrics without changing

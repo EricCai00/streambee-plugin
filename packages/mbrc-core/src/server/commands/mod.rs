@@ -244,6 +244,7 @@ pub const DISPATCHED_CONTEXTS: &[&str] = &[
     // playlists
     "playlistlist",
     "playlistplay",
+    "playlistaddtrack",
     // system
     "pluginversion",
     "init",
@@ -303,6 +304,7 @@ pub fn dispatch(ctx: &Ctx, context: &str, data: &Value) -> Option<HandlerResult>
         "libraryplayall" => library::play_all(data, p),
         "playlistlist" => playlists::list(data, p),
         "playlistplay" => playlists::play(data, p),
+        "playlistaddtrack" => playlists::add_track(data, p),
         "pluginversion" => system::plugin_version(p),
         "init" => system::init(ctx),
         _ => return None,
