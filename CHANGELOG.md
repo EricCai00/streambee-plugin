@@ -4,6 +4,13 @@ Change Log
 
 ## Unreleased
 
+## 2.3.0 - 2026/09/07
+### Added
+- Adds the `playlistaddtrack` command so StreamBee can append a selected track to a MusicBee playlist.
+
+### Changed
+- Keeps playlist additions and player loved-state changes synchronized with MusicBee through the plugin command service.
+
 ## 2.2.0 - 2026/09/02
 ### Added
 - Adds MusicBee `RatingLove` metadata to browsed and album track payloads for read-only list markers.

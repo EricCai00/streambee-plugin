@@ -225,6 +225,12 @@ namespace MusicBeePlugin.Ffi
         public string status { get; set; }
     }
 
+    public class AddTrackToPlaylistParams
+    {
+        public string playlist_url { get; set; }
+        public string track_path { get; set; }
+    }
+
     public class IndexParams
     {
         public int index { get; set; }

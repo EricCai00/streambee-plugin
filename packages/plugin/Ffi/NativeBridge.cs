@@ -72,7 +72,7 @@ namespace MusicBeePlugin.Ffi
 
         // MusicBee's API is not thread-safe and its Library_Query* cursors are
         // process-global; serialize every provider access under one lock.
-        private readonly object _apiLock = new object();
+        private readonly object _apiLock;
 
         // Pinned so the GC cannot collect them while Rust holds their pointers.
         private QueryCallbackDelegate _queryDataCallback;
@@ -96,7 +96,8 @@ namespace MusicBeePlugin.Ffi
             ILibraryDataProvider library,
             IUserSettings userSettings,
             ISystemOperations system,
-            IPluginLogger logger)
+            IPluginLogger logger,
+            object apiLock = null)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
             if (track == null) throw new ArgumentNullException(nameof(track));
@@ -105,6 +106,7 @@ namespace MusicBeePlugin.Ffi
             if (userSettings == null) throw new ArgumentNullException(nameof(userSettings));
             if (system == null) throw new ArgumentNullException(nameof(system));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _apiLock = apiLock ?? new object();
 
             _queries = new QueryHandlers(player, track, playlist, library, userSettings);
             _commands = new CommandHandlers(player, track, playlist, userSettings, system, logger);

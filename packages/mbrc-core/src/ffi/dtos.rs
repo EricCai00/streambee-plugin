@@ -37,6 +37,15 @@ pub struct SetLfmRatingParams {
     pub status: LastfmStatus,
 }
 
+/// `PlaylistAddTrack`: the MusicBee playlist URL and the library file path to
+/// append. Both values come from the Android client and are validated by the
+/// host provider before calling MusicBee.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct AddTrackToPlaylistParams {
+    pub playlist_url: String,
+    pub track_path: String,
+}
+
 /// Single integer index: `NowPlayingListRemove`, `NowPlayingListPlay`.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct IndexParams {

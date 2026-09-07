@@ -1,5 +1,6 @@
-//! Playlist handlers: list (paginated) and play by URL.
+//! Playlist handlers: list (paginated), play by URL, and track insertion.
 
+use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::{pagination, reply_dto, HandlerResult};
@@ -13,6 +14,23 @@ pub fn list(data: &Value, p: &dyn Providers) -> HandlerResult {
 pub fn play(data: &Value, p: &dyn Providers) -> HandlerResult {
     p.play_playlist(data.as_str().unwrap_or(""))?;
     Ok(vec![("playlistplay".to_string(), json!(true))])
+}
+
+#[derive(Debug, Deserialize)]
+struct AddTrackRequest {
+    playlist_url: String,
+    track_path: String,
+}
+
+pub fn add_track(data: &Value, p: &dyn Providers) -> HandlerResult {
+    let request: AddTrackRequest = serde_json::from_value(data.clone())
+        .map_err(|error| format!("invalid playlistaddtrack request: {error}"))?;
+    if request.playlist_url.is_empty() || request.track_path.is_empty() {
+        return Err("playlist URL and track path are required".to_string());
+    }
+
+    p.add_track_to_playlist(&request.playlist_url, &request.track_path)?;
+    Ok(vec![("playlistaddtrack".to_string(), json!(true))])
 }
 
 #[cfg(test)]
@@ -50,5 +68,29 @@ mod tests {
         assert!(m
             .recorded()
             .contains(&"play_playlist(playlist://x)".to_string()));
+    }
+
+    #[test]
+    fn add_track_acks_and_calls_provider() {
+        let m = MockProviders::default();
+        let out = add_track(
+            &json!({
+                "playlist_url": "playlist://x",
+                "track_path": "D:\\Music\\track.mp3"
+            }),
+            &m,
+        )
+        .unwrap();
+        assert_eq!(out[0], ("playlistaddtrack".into(), json!(true)));
+        assert!(m
+            .recorded()
+            .contains(&"add_track_to_playlist(playlist://x,D:\\Music\\track.mp3)".to_string()));
+    }
+
+    #[test]
+    fn add_track_rejects_missing_values() {
+        let m = MockProviders::default();
+        assert!(add_track(&json!({"playlist_url": "", "track_path": "track.mp3"}), &m).is_err());
+        assert!(m.recorded().is_empty());
     }
 }

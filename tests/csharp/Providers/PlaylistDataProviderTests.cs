@@ -38,5 +38,41 @@ namespace MusicBeeRemote.Core.Tests.Providers
                 @"D:\Downloads\outside.flac",
                 @"D:\Other\second.flac");
         }
+
+        [Fact]
+        public void AddTrackToPlaylist_AppendsTheSelectedFile()
+        {
+            string capturedPlaylist = null;
+            string[] capturedFiles = null;
+            var api = new Plugin.MusicBeeApiInterface
+            {
+                Playlist_AppendFiles = (playlist, files) =>
+                {
+                    capturedPlaylist = playlist;
+                    capturedFiles = files;
+                    return true;
+                }
+            };
+
+            var result = new PlaylistDataProvider(api).AddTrackToPlaylist(
+                "playlist://favorites",
+                @"D:\Music\track.mp3");
+
+            result.Should().BeTrue();
+            capturedPlaylist.Should().Be("playlist://favorites");
+            capturedFiles.Should().ContainSingle().Which.Should().Be(@"D:\Music\track.mp3");
+        }
+
+        [Fact]
+        public void AddTrackToPlaylist_RejectsMissingValues()
+        {
+            var api = new Plugin.MusicBeeApiInterface
+            {
+                Playlist_AppendFiles = (playlist, files) => true
+            };
+
+            new PlaylistDataProvider(api).AddTrackToPlaylist("", "track.mp3").Should().BeFalse();
+            new PlaylistDataProvider(api).AddTrackToPlaylist("playlist://x", "").Should().BeFalse();
+        }
     }
 }

@@ -310,6 +310,7 @@ All maintained V4 contexts, organized by category.
 |---------|-------------|:-------:|:-------:|:---:|
 | `playlistlist` | Get all playlists (paginated) | ✓ | ✓ | ✓ |
 | `playlistplay` | Play a specific playlist by URL | ✓ | ✓ | ✓ |
+| `playlistaddtrack` | Append a track to an existing playlist (StreamBee 2.3.0) | ✓ | ✓ | ✓ |
 
 ### Error Responses
 
@@ -1785,6 +1786,25 @@ Returned before an album-cover page while the cache is still building; clients r
 ```
 
 ---
+
+#### Add Track to Playlist (StreamBee 2.3.0)
+
+Send the URL returned by `playlistlist` and the exact MusicBee file path:
+
+```json
+{
+  "context": "playlistaddtrack",
+  "data": {
+    "playlist_url": "playlist://favorites",
+    "track_path": "D:\\Music\\song.flac"
+  }
+}
+```
+
+The plugin calls MusicBee's playlist append API and replies with
+`{"context":"playlistaddtrack","data":true}` on success. Empty values and
+failed MusicBee operations are rejected. This edits the saved playlist and
+does not change the phone's playback queue.
 
 ## Broadcast Events
 

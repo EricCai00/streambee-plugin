@@ -126,6 +126,16 @@ namespace MusicBeePlugin.Providers
             return _api.Playlist_PlayNow(playlistUrl);
         }
 
+        public bool AddTrackToPlaylist(string playlistUrl, string trackPath)
+        {
+            if (string.IsNullOrWhiteSpace(playlistUrl) ||
+                string.IsNullOrWhiteSpace(trackPath) ||
+                _api.Playlist_AppendFiles == null)
+                return false;
+
+            return _api.Playlist_AppendFiles(playlistUrl, new[] { trackPath });
+        }
+
         public IEnumerable<Playlist> GetPlaylists()
         {
             _api.Playlist_QueryPlaylists();

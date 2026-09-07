@@ -69,6 +69,39 @@ namespace MusicBeeRemote.Core.Tests.Providers
         }
 
         [Fact]
+        public void SetTrackLoved_UsesMusicBeeLoveValuesAndCommitsExactPath()
+        {
+            Plugin.MetaDataType capturedField = default;
+            string capturedValue = null;
+            string committedPath = null;
+            var api = new Plugin.MusicBeeApiInterface
+            {
+                MB_RefreshPanels = () => { },
+                Library_SetFileTag = (path, field, value) =>
+                {
+                    capturedField = field;
+                    capturedValue = value;
+                    return true;
+                },
+                Library_CommitTagsToFile = path =>
+                {
+                    committedPath = path;
+                    return true;
+                }
+            };
+
+            var provider = new LibraryDataProvider(api);
+            provider.SetTrackLoved(@"D:\Music\phone-track.flac", true).Should().BeTrue();
+
+            capturedField.Should().Be(Plugin.MetaDataType.RatingLove);
+            capturedValue.Should().Be("L");
+            committedPath.Should().Be(@"D:\Music\phone-track.flac");
+
+            provider.SetTrackLoved(@"D:\Music\phone-track.flac", false).Should().BeTrue();
+            capturedValue.Should().BeEmpty();
+        }
+
+        [Fact]
         public void GetArtistPictureData_PrefersMusicBeeThumbnailFile()
         {
             var path = Path.GetTempFileName();

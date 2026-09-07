@@ -1,8 +1,8 @@
-[![CI](https://github.com/EricCai00/mbrc-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/EricCai00/mbrc-plugin/actions/workflows/ci.yml)
-[![License: GPL v3](https://img.shields.io/github/license/EricCai00/mbrc-plugin.svg)](LICENSE)
+[![CI](https://github.com/EricCai00/streambee-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/EricCai00/streambee-plugin/actions/workflows/ci.yml)
+[![License: GPL v3](https://img.shields.io/github/license/EricCai00/streambee-plugin.svg)](LICENSE)
 
 <p align="center">
-  <a href="https://github.com/EricCai00/mbrc-plugin">
+  <a href="https://github.com/EricCai00/streambee-plugin">
     <img src="docs/assets/logo.png" alt="StreamBee Plugin logo" width="88" height="88" />
   </a>
 </p>
@@ -11,13 +11,13 @@
 
 <p align="center">
   The Windows-side companion for the
-  <a href="https://github.com/EricCai00/mbrc">StreamBee Android app</a>.
+  <a href="https://github.com/EricCai00/streambee">StreamBee Android app</a>.
   It exposes MusicBee remote control, library browsing, and secure-by-scope local audio streaming
   to compatible clients on the same LAN.
   <br />
-  <a href="https://github.com/EricCai00/mbrc-plugin/releases"><strong>Releases</strong></a>
+  <a href="https://github.com/EricCai00/streambee-plugin/releases"><strong>Releases</strong></a>
   ·
-  <a href="https://github.com/EricCai00/mbrc-plugin/issues">Report an issue</a>
+  <a href="https://github.com/EricCai00/streambee-plugin/issues">Report an issue</a>
   ·
   <a href="docs/protocol.md">Protocol reference</a>
 </p>
@@ -46,24 +46,17 @@ for StreamBee's on-device playback mode.
 - Includes MusicBee Genre Category metadata in library responses.
 - Handles playlist-only files and MP4/M4A content stored behind an ID3 header in an `.mp3` file.
 
-## StreamBee Plugin 2.1.0 highlights
+## StreamBee Plugin 2.3.0 highlights
 
-- Authorizes audio paths found only in MusicBee playlists and refreshes the stream allow-list with
-  library changes.
-- Adds asynchronous lyrics lookup through verified MusicBee lyrics-provider plugins, with polling
-  support for pending provider results.
-- Prefers synchronized lyrics, then unsynchronized lyrics, then MusicBee's provider/cache result.
-- Adds the `/played/` operation used by StreamBee playback history and optional Last.fm scrobbling.
-- Adds MusicBee Genre Category mappings to the `browsegenres` response and versions the associated
-  cache key so upgrades cannot retain stale rows.
-- Improves range streaming, cover/favorite/lyrics endpoints, MIME detection, and malformed-path
-  isolation.
+- Adds `playlistaddtrack` so StreamBee can append a selected track to an existing MusicBee playlist.
+- Correctly writes and commits MusicBee loved-state changes for the selected file.
+- Serializes command and streaming metadata access to keep favorite changes on the intended track.
 
 ## Requirements
 
 - Windows with MusicBee 3.1 or newer.
 - .NET Framework 4.8.
-- The [StreamBee Android app](https://github.com/EricCai00/mbrc/releases) on the same local network.
+- The [StreamBee Android app](https://github.com/EricCai00/streambee/releases) on the same local network.
 
 ## Installation
 
@@ -72,7 +65,7 @@ for StreamBee's on-device playback mode.
 When a packaged release is available:
 
 1. Download `streambee_plugin_X.Y.Z.exe` from
-   [Releases](https://github.com/EricCai00/mbrc-plugin/releases).
+   [Releases](https://github.com/EricCai00/streambee-plugin/releases).
 2. Run the installer and let it detect MusicBee.
 3. Restart MusicBee.
 4. Confirm the plugin appears under **Edit > Preferences > Plugins**.

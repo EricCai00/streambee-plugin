@@ -25,6 +25,10 @@ namespace MusicBeePlugin.Host
         private readonly ISystemOperations _system;
         private readonly IPluginLogger _logger;
         private readonly AudioStreamServer _audioStreamServer;
+        // MusicBee's API is not thread-safe. The Rust FFI callbacks and the
+        // app-playback HTTP server must use the same gate, otherwise a tag
+        // request can race a library query and affect the wrong current item.
+        private readonly object _apiLock = new object();
         private bool _disposed;
 
         public PluginHost(
@@ -56,7 +60,8 @@ namespace MusicBeePlugin.Host
                 track,
                 player,
                 _logger,
-                lyricsPlugins);
+                lyricsPlugins,
+                _apiLock);
 
             // Settings are Rust-owned; C# caches only the few the host reads
             // (search source, version, storage path), refreshed from the core
@@ -68,7 +73,15 @@ namespace MusicBeePlugin.Host
             // The FFI boundary to the Rust core. Cover caching now lives entirely
             // in the Rust core (it builds + serves from core_settings storage);
             // there is no C# cover service.
-            _bridge = new NativeBridge(player, track, playlist, library, settings, _system, _logger);
+            _bridge = new NativeBridge(
+                player,
+                track,
+                playlist,
+                library,
+                settings,
+                _system,
+                _logger,
+                _apiLock);
         }
 
         /// <summary>

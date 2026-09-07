@@ -32,6 +32,7 @@ namespace MusicBeePlugin.Streaming
         private readonly IPlayerDataProvider _player;
         private readonly ILyricsPluginProvider _lyricsPlugins;
         private readonly IPluginLogger _logger;
+        private readonly object _apiLock;
         private readonly ReaderWriterLockSlim _libraryLock = new ReaderWriterLockSlim();
         private HashSet<string> _libraryPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private CancellationTokenSource _cancellation;
@@ -45,7 +46,8 @@ namespace MusicBeePlugin.Streaming
             ITrackDataProvider track,
             IPlayerDataProvider player,
             IPluginLogger logger,
-            ILyricsPluginProvider lyricsPlugins = null)
+            ILyricsPluginProvider lyricsPlugins = null,
+            object apiLock = null)
         {
             _library = library ?? throw new ArgumentNullException(nameof(library));
             _playlists = playlists ?? throw new ArgumentNullException(nameof(playlists));
@@ -53,6 +55,7 @@ namespace MusicBeePlugin.Streaming
             _player = player ?? throw new ArgumentNullException(nameof(player));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _lyricsPlugins = lyricsPlugins;
+            _apiLock = apiLock ?? new object();
         }
 
         public void Start(int port, CoreSettings settings)
@@ -86,11 +89,14 @@ namespace MusicBeePlugin.Streaming
             try
             {
                 var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var path in _library.GetAllTrackPaths() ?? new List<string>())
-                    AddStreamablePath(paths, path);
+                lock (_apiLock)
+                {
+                    foreach (var path in _library.GetAllTrackPaths() ?? new List<string>())
+                        AddStreamablePath(paths, path);
 
-                foreach (var path in _playlists.GetAllPlaylistTrackPaths() ?? new List<string>())
-                    AddStreamablePath(paths, path);
+                    foreach (var path in _playlists.GetAllPlaylistTrackPaths() ?? new List<string>())
+                        AddStreamablePath(paths, path);
+                }
 
                 _libraryLock.EnterWriteLock();
                 try
@@ -438,7 +444,12 @@ namespace MusicBeePlugin.Streaming
 
         private void ServeLyrics(Stream output, HttpRequest request, string path)
         {
-            var lyrics = ResolveLyrics(path, out var pending);
+            string lyrics;
+            bool pending;
+            lock (_apiLock)
+            {
+                lyrics = ResolveLyrics(path, out pending);
+            }
             if (lyrics.Length == 0)
             {
                 if (pending)
@@ -511,7 +522,11 @@ namespace MusicBeePlugin.Streaming
 
         private void ServeArtwork(Stream output, HttpRequest request, string path)
         {
-            var body = _library.GetArtworkDataForTrack(path) ?? Array.Empty<byte>();
+            byte[] body;
+            lock (_apiLock)
+            {
+                body = _library.GetArtworkDataForTrack(path) ?? Array.Empty<byte>();
+            }
             if (body.Length == 0)
             {
                 WriteError(output, 404, "Not Found");
@@ -530,7 +545,11 @@ namespace MusicBeePlugin.Streaming
 
         private void ServeArtistPicture(Stream output, HttpRequest request, string artist)
         {
-            var body = _library.GetArtistPictureData(artist) ?? Array.Empty<byte>();
+            byte[] body;
+            lock (_apiLock)
+            {
+                body = _library.GetArtistPictureData(artist) ?? Array.Empty<byte>();
+            }
             if (body.Length == 0)
             {
                 WriteError(output, 404, "Not Found");
@@ -549,22 +568,29 @@ namespace MusicBeePlugin.Streaming
 
         private void ServeFavorite(Stream output, HttpRequest request, string path)
         {
-            if (string.Equals(request.Method, "PUT", StringComparison.Ordinal))
+            bool lovedState;
+            lock (_apiLock)
             {
-                if (!TryGetBooleanQueryValue(request.Target, "loved", out var loved))
+                if (string.Equals(request.Method, "PUT", StringComparison.Ordinal))
                 {
-                    WriteError(output, 400, "Bad Request");
-                    return;
+                    if (!TryGetBooleanQueryValue(request.Target, "loved", out var loved))
+                    {
+                        WriteError(output, 400, "Bad Request");
+                        return;
+                    }
+
+                    if (!_library.SetTrackLoved(path, loved))
+                    {
+                        _logger.Warn("Favorite update failed for library path (length {0})", path.Length);
+                        WriteError(output, 500, "Internal Server Error");
+                        return;
+                    }
                 }
 
-                if (!_library.SetTrackLoved(path, loved))
-                {
-                    WriteError(output, 500, "Internal Server Error");
-                    return;
-                }
+                lovedState = _library.IsTrackLoved(path);
             }
 
-            var body = Encoding.ASCII.GetBytes(_library.IsTrackLoved(path) ? "loved" : "normal");
+            var body = Encoding.ASCII.GetBytes(lovedState ? "loved" : "normal");
             WriteAscii(output,
                 "HTTP/1.1 200 OK\r\n" +
                 "Connection: close\r\n" +
@@ -583,7 +609,13 @@ namespace MusicBeePlugin.Streaming
                 return;
             }
 
-            if (!_player.RecordAppPlayback(path, scrobble))
+            bool recorded;
+            lock (_apiLock)
+            {
+                recorded = _player.RecordAppPlayback(path, scrobble);
+            }
+
+            if (!recorded)
             {
                 WriteError(output, 500, "Internal Server Error");
                 return;

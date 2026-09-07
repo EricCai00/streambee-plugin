@@ -409,11 +409,23 @@ namespace MusicBeePlugin.Providers
             if (string.IsNullOrWhiteSpace(trackPath))
                 return false;
 
-            return _api.Library_SetFileTag(
+            if (!_api.Library_SetFileTag(
                 trackPath,
                 Plugin.MetaDataType.RatingLove,
-                loved ? "Llfm" : "lfm"
-            );
+                // MusicBee's RatingLove API uses L for loved and an empty
+                // value for normal. The old Llfm/lfm values make the API call
+                // report success but do not change the file's love state.
+                loved ? "L" : string.Empty
+            ))
+                return false;
+
+            // Library_SetFileTag changes MusicBee's in-memory tag. Commit the
+            // exact path as well, otherwise a path-qualified request can look
+            // successful until MusicBee reloads the file.
+            var committed = _api.Library_CommitTagsToFile(trackPath);
+            if (committed)
+                _api.MB_RefreshPanels();
+            return committed;
         }
 
         public string GetLyricsForTrack(string trackPath)
