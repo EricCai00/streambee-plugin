@@ -11,6 +11,38 @@ namespace MusicBeeRemote.Core.Tests.Providers
 {
     public sealed class LibraryDataProviderMediaTests
     {
+        [Theory]
+        [InlineData("D-A-D")]
+        [InlineData("")]
+        [InlineData(null)]
+        public void BrowseAndBatchTracks_ReadSortAlbumArtistWithoutReplacingMetadata(string sortName)
+        {
+            var next = true;
+            var api = new Plugin.MusicBeeApiInterface
+            {
+                Library_QueryFiles = query => true,
+                Library_QueryGetNextFile = () => { if (!next) return null; next = false; return "path"; },
+                Library_GetFileTags = (string path, Plugin.MetaDataType[] fields, out string[] tags) =>
+                {
+                    fields.Last().Should().Be(Plugin.MetaDataType.SortAlbumArtist);
+                    tags = new[] { "Singer", "Title", "Album", "D.A.D", "Rock", "1", "1", "2026", "English", "L", sortName };
+                    return true;
+                }
+            };
+            var provider = new LibraryDataProvider(api);
+            var results = provider.BrowseTracks().Concat(provider.GetTracksForPaths(new[] { "path" })).ToList();
+            results.Should().HaveCount(2);
+            foreach (var track in results)
+            {
+                track.sort_album_artist.Should().Be(sortName ?? string.Empty);
+                track.album_artist.Should().Be("D.A.D");
+                track.artist.Should().Be("Singer");
+                track.album.Should().Be("Album");
+                track.language.Should().Be("English");
+                track.loved.Should().BeTrue();
+            }
+        }
+
         [Fact]
         public void GetTracksForPaths_MapsMusicBeeLanguageAndLoveStatus()
         {

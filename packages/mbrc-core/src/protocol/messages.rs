@@ -287,6 +287,10 @@ pub struct Track {
     /// render it read-only and continue to use `nowplayinglfmrating` for edits.
     #[serde(default)]
     pub loved: bool,
+    /// MusicBee's effective Sort Album Artist value. Always sent (even empty)
+    /// so clients can distinguish support from older plugins omitting the field.
+    #[serde(default)]
+    pub sort_album_artist: String,
 }
 
 /// Single-cover response (`libraryalbumcover`). Field order matches the shipped

@@ -151,6 +151,7 @@ namespace MusicBeePlugin.Ffi
         public string year { get; set; }
         public string language { get; set; }
         public bool loved { get; set; }
+        public string sort_album_artist { get; set; }
     }
 
     public class AlbumCover

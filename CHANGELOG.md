@@ -4,11 +4,15 @@ Change Log
 
 ## Unreleased
 
+## 2.4.0 - 2026/10/23
+
 ### Added
-- Adds MusicBee Language metadata to browsed and album-track responses for StreamBee's Language library view.
+- Includes MusicBee Language metadata in library track responses for StreamBee's optional Language library view.
+- Includes MusicBee's Sort Album Artist value as `sort_album_artist` for optional artist grouping, preserving the original artist, album artist and album fields.
 
 ### Changed
-- Versions the persisted track-tag cache so existing libraries refresh Language metadata after upgrading.
+- Refreshes persisted track and album-track metadata caches after upgrading so unchanged music files receive the new fields, while preserving compatibility with existing clients.
+- Supports the configured local .NET SDK in the release build script and documents local packaging and publishing.
 
 ## 2.3.0 - 2026/09/03
 ### Added

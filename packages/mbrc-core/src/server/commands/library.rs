@@ -284,8 +284,8 @@ pub fn artist_albums(data: &Value, ctx: &Ctx) -> HandlerResult {
 
 pub fn album_tracks(data: &Value, ctx: &Ctx) -> HandlerResult {
     let album = as_set_string(data).unwrap_or_default();
-    // v2 refreshes persisted hierarchical rows after adding genre/year/loved.
-    let list = nav_cached(ctx, &format!("album_tracks_v2:{album}"), || {
+    // v3 refreshes persisted hierarchical rows after adding Sort Album Artist.
+    let list = nav_cached(ctx, &format!("album_tracks_v3:{album}"), || {
         ctx.providers.album_tracks(&album)
     })?;
     reply_dto("libraryalbumtracks", &list)
@@ -647,6 +647,8 @@ mod tests {
                 .map(|i| Track {
                     src: format!("/m/{i}.mp3"),
                     title: format!("t{i}"),
+                    album_artist: "D.A.D".into(),
+                    sort_album_artist: "D-A-D".into(),
                     ..Default::default()
                 })
                 .collect(),
@@ -668,11 +670,14 @@ mod tests {
         assert_eq!(data.len(), 2);
         assert_eq!(data[0]["src"], json!("/m/1.mp3"));
         assert_eq!(data[0]["title"], json!("t1"), "tags came from the batch");
+        assert_eq!(data[0]["album_artist"], json!("D.A.D"));
+        assert_eq!(data[0]["sort_album_artist"], json!("D-A-D"));
         assert_eq!(data[1]["src"], json!("/m/2.mp3"));
         assert_eq!(batch_calls(), 1);
 
         // The same page again: all cached now - no second FFI batch.
-        let _ = browse_tracks(&json!({"offset":1,"limit":2}), &ctx).unwrap();
+        let cached = browse_tracks(&json!({"offset":1,"limit":2}), &ctx).unwrap();
+        assert_eq!(cached[0].1["data"][0]["sort_album_artist"], json!("D-A-D"));
         assert_eq!(batch_calls(), 1, "cache hit: provider not called again");
 
         // The full browse-tracks provider is never used on the store path.

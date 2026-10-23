@@ -47,9 +47,9 @@ pub const TRACK_PATHS: TableDefinition<u32, &str> = TableDefinition::new("track_
 /// a hash - redb takes variable-length keys, so hashing buys only a smaller key
 /// and a collision risk we don't need. A page's misses are filled lazily via one
 /// FFI batch and written here.
-// v3 adds the MusicBee Language tag. A versioned table name deliberately turns
+// v4 adds Sort Album Artist. A versioned table name deliberately turns
 // persisted older rows into cache misses so an unchanged library is re-read.
-pub const TRACK_TAGS: TableDefinition<&str, &[u8]> = TableDefinition::new("track_tags_v3");
+pub const TRACK_TAGS: TableDefinition<&str, &[u8]> = TableDefinition::new("track_tags_v4");
 
 /// [`COVER_META`] key holding the last cache-check time (unix seconds).
 pub const LAST_CHECK: &str = "last_check";

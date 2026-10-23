@@ -69,8 +69,19 @@ if ($buildRust) {
 if ($buildPlugin) {
     Write-Step "Locating MSBuild"
     $msbuild = $null
+    $msbuildArgs = @()
+    # SDK-style net48 projects can use the MSBuild bundled with the configured
+    # .NET SDK. This also avoids an older Visual Studio MSBuild rejecting a
+    # newer SDK selected by global.json.
+    if ($env:DOTNET_ROOT) {
+        $configuredDotnet = Join-Path $env:DOTNET_ROOT "dotnet.exe"
+        if (Test-Path -LiteralPath $configuredDotnet) {
+            $msbuild = $configuredDotnet
+            $msbuildArgs = @("msbuild")
+        }
+    }
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    if (Test-Path $vswhere) {
+    if (-not $msbuild -and (Test-Path $vswhere)) {
         $msbuild = & $vswhere -latest -prerelease -products * `
             -requires Microsoft.Component.MSBuild `
             -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
@@ -90,11 +101,11 @@ if ($buildPlugin) {
     Write-Host "Using MSBuild: $msbuild" -ForegroundColor Green
 
     Write-Step "Restoring NuGet packages"
-    & $msbuild "$root\MBRC.sln" /t:Restore /p:Configuration="$Configuration" /v:M
+    & $msbuild @msbuildArgs "$root\MBRC.sln" /t:Restore /p:Configuration="$Configuration" /v:M
     if ($LASTEXITCODE -ne 0) { Write-Error "Package restore failed"; exit $LASTEXITCODE }
 
     Write-Step "Building plugin ($Configuration)"
-    & $msbuild "$root\MBRC.sln" /p:Configuration="$Configuration" /p:Platform="Any CPU" /m /v:M /nr:false
+    & $msbuild @msbuildArgs "$root\MBRC.sln" /p:Configuration="$Configuration" /p:Platform="Any CPU" /m /v:M /nr:false
     if ($LASTEXITCODE -ne 0) { Write-Error "Plugin build failed"; exit $LASTEXITCODE }
 }
 

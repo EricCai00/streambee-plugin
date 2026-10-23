@@ -501,6 +501,44 @@ mod tests {
     }
 
     #[test]
+    fn sort_album_artist_upgrade_rereads_old_tags_even_with_unchanged_library() {
+        use redb::TableDefinition;
+        let db = temp_db("sort-album-artist-upgrade");
+        let cache = MetadataCache::new(db.clone());
+        cache.reconcile(42);
+        cache.replace_track_index(&["old-path".into()]);
+        let old: TableDefinition<&str, &[u8]> = TableDefinition::new("track_tags_v3");
+        let bytes = rmp_serde::to_vec_named(&serde_json::json!({
+            "src": "old-path", "album_artist": "D.A.D", "title": "Title"
+        }))
+        .unwrap();
+        db.write(redb::Durability::Immediate, |txn| {
+            let mut table = txn.open_table(old)?;
+            table.insert("old-path", bytes.as_slice())?;
+            Ok(())
+        });
+        let reopened = MetadataCache::new(db);
+        assert!(
+            !reopened.reconcile(42),
+            "the library fingerprint did not change"
+        );
+        assert_eq!(reopened.track_count(), 1, "keep the browse index");
+        assert!(
+            reopened.track_tags("old-path").is_none(),
+            "old tags must be re-read"
+        );
+        reopened.put_track_tags(&[Track {
+            src: "old-path".into(),
+            album_artist: "D.A.D".into(),
+            sort_album_artist: "D-A-D".into(),
+            ..Default::default()
+        }]);
+        let track = reopened.track_tags("old-path").unwrap();
+        assert_eq!(track.album_artist, "D.A.D");
+        assert_eq!(track.sort_album_artist, "D-A-D");
+    }
+
+    #[test]
     fn disabled_db_transparently_falls_back() {
         // With no persistence, reconcile still validates but reads always miss
         // (so callers hit the provider). No panic.

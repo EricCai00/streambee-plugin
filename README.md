@@ -162,17 +162,22 @@ cargo fmt --all -- --check
 
 ## Versioning and releases
 
-The plugin has its own version history and does not need to match the Android app. Its release
-version is centralized in `Directory.Build.props`:
+Keep the paired plugin and Android app on the same release version. The plugin version is
+centralized in `Directory.Build.props` (use `VersionSuffix` only for development builds):
 
 ```xml
-<VersionPrefix>2.1.0</VersionPrefix>
+<VersionPrefix>2.4.0</VersionPrefix>
 ```
 
-The C# assemblies and `mbrc-helper.exe` inherit that value. Tagged builds are packaged by GitHub
-Actions into an installer, ZIP archive, checksums, and signed release metadata. Before publishing a
-plugin release, update `Directory.Build.props` and `CHANGELOG.md`, commit, then create the matching
-`vX.Y.Z` tag.
+The C# assemblies and `mbrc-helper.exe` inherit that value. Before publishing, update
+`Directory.Build.props` and `CHANGELOG.md`, commit, and build locally with
+`./build.ps1 -Configuration Release`. Set `DOTNET_ROOT` to use the MSBuild bundled with the
+configured .NET SDK; otherwise the script discovers Visual Studio MSBuild.
+
+Package the locally built installer, ZIP, checksums, and signed manifest, verify them, then
+upload those exact files with `gh release create` or `gh release upload` for the matching
+`vX.Y.Z` tag. Keep the automatic Release workflow disabled while pushing that tag and publishing;
+do not use GitHub-hosted builds to produce the release binaries.
 
 ## License and upstream
 

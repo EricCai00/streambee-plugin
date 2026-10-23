@@ -1969,13 +1969,22 @@ Note: `cover` field is omitted when null (status 1 or 404).
   "genre": "string",
   "year": "string",
   "language": "string",
-  "loved": false
+  "loved": false,
+  "sort_album_artist": "string"
 }
 ```
 
 `language` contains MusicBee's Language tag when present. `loved` reflects MusicBee's
 `RatingLove`/Last.fm love flag. Both are library metadata;
 clients may render it read-only without changing the now-playing rating workflow.
+
+`sort_album_artist` (2.4.0+) is read from MusicBee's `MetaDataType.SortAlbumArtist`
+alongside the other tags. It is always present on supported plugins, including when
+empty; clients should tolerate it being absent on older plugins. It is a separate
+grouping/sorting hint and never replaces `artist`, `album_artist`, the album identity,
+or a cover lookup key. Clients may opt into grouping with this field and fall back
+to Album Artist when it is empty. MusicBee owns the effective value; the plugin
+does not infer aliases or apply additional punctuation or prefix normalization.
 
 #### NowPlayingListTrack
 ```json

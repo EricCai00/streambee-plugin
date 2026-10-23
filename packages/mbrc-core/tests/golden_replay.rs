@@ -45,6 +45,7 @@ fn track() -> Track {
         year: "2026".into(),
         language: "English".into(),
         loved: true,
+        sort_album_artist: "AlbumArtistSort".into(),
     }
 }
 

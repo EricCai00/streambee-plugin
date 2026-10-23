@@ -8,7 +8,7 @@
 ; Version is set from environment variable during CI build
 !define PLUGIN_VERSION "$%PLUGIN_VERSION%"
 !define PLUGIN_PUBLISHER "Konstantinos Paparas (kelsos)"
-!define PLUGIN_WEBSITE "https://github.com/EricCai00/mbrc-plugin"
+!define PLUGIN_WEBSITE "https://github.com/EricCai00/streambee-plugin"
 
 !define MB_DIR_REGKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\MusicBee.exe"
 

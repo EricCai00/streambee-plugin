@@ -33,6 +33,7 @@ namespace MusicBeePlugin.Providers
             Plugin.MetaDataType.AlbumArtist, Plugin.MetaDataType.Genre,
             Plugin.MetaDataType.TrackNo, Plugin.MetaDataType.DiscNo, Plugin.MetaDataType.Year,
             Plugin.MetaDataType.Language, Plugin.MetaDataType.RatingLove,
+            Plugin.MetaDataType.SortAlbumArtist,
         };
 
         private static readonly Plugin.MetaDataType[] AlbumTrackFields =
@@ -40,6 +41,7 @@ namespace MusicBeePlugin.Providers
             Plugin.MetaDataType.Artist, Plugin.MetaDataType.TrackTitle, Plugin.MetaDataType.AlbumArtist,
             Plugin.MetaDataType.TrackNo, Plugin.MetaDataType.DiscNo, Plugin.MetaDataType.Genre,
             Plugin.MetaDataType.Year, Plugin.MetaDataType.Language, Plugin.MetaDataType.RatingLove,
+            Plugin.MetaDataType.SortAlbumArtist,
         };
 
         private static readonly Plugin.MetaDataType[] ArtistAlbumFields =
@@ -207,6 +209,7 @@ namespace MusicBeePlugin.Providers
                     year = Tag(tags, 7).Cleanup(),
                     language = Tag(tags, 8).Cleanup(),
                     loved = IsLovedValue(Tag(tags, 9)),
+                    sort_album_artist = Tag(tags, 10).Cleanup(),
                     src = currentTrack
                 };
             }
@@ -247,6 +250,7 @@ namespace MusicBeePlugin.Providers
                     year = Tag(tags, 6).Cleanup(),
                     language = Tag(tags, 7).Cleanup(),
                     loved = IsLovedValue(Tag(tags, 8)),
+                    sort_album_artist = Tag(tags, 9).Cleanup(),
                 };
             }
         }
@@ -563,6 +567,7 @@ namespace MusicBeePlugin.Providers
                     year = Tag(tags, 7).Cleanup(),
                     language = Tag(tags, 8).Cleanup(),
                     loved = IsLovedValue(Tag(tags, 9)),
+                    sort_album_artist = Tag(tags, 10).Cleanup(),
                     src = path,
                 });
             }

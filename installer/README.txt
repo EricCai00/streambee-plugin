@@ -36,5 +36,5 @@ REQUIREMENTS
 MORE INFORMATION
 ----------------
 
-GitHub:  https://github.com/EricCai00/mbrc-plugin
-Issues:  https://github.com/EricCai00/mbrc-plugin/issues
+GitHub:  https://github.com/EricCai00/streambee-plugin
+Issues:  https://github.com/EricCai00/streambee-plugin/issues
