@@ -178,3 +178,5 @@ TestResults/
 
 # Release signing keys: private halves must never be committed.
 mbrc-release-*.key
+
+/installer/streambee_plugin_*.exe
