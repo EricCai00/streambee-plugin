@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using AwesomeAssertions;
+using MusicBeePlugin;
 using MusicBeePlugin.Logging;
 using MusicBeePlugin.Providers;
 using MusicBeePlugin.Settings;
@@ -108,6 +112,91 @@ namespace MusicBeeRemote.Core.Tests.Streaming
                 .Should().BeTrue();
             AudioStreamServer.IsClientAllowed(IPAddress.Parse("192.168.1.21"), settings)
                 .Should().BeFalse();
+        }
+
+        [Fact]
+        public void RatingRequests_ReadAndCommitOnlyTheStreamedTrack()
+        {
+            var streamedPath = Path.GetTempFileName();
+            var stoppedPath = Path.GetTempFileName();
+            var previousCulture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+                var ratings = new Dictionary<string, string>
+                {
+                    [streamedPath] = "2,5",
+                    [stoppedPath] = "1"
+                };
+                var commits = new List<string>();
+                var provider = new TrackDataProvider(new Plugin.MusicBeeApiInterface
+                {
+                    NowPlaying_GetFileUrl = () => stoppedPath,
+                    Library_GetFileTag = (path, field) => field == Plugin.MetaDataType.Rating ? ratings[path] : null,
+                    Library_SetFileTag = (path, field, value) =>
+                    {
+                        if (field != Plugin.MetaDataType.Rating)
+                            return false;
+                        ratings[path] = value;
+                        return true;
+                    },
+                    Library_CommitTagsToFile = path =>
+                    {
+                        commits.Add(path);
+                        return true;
+                    }
+                });
+                var library = Substitute.For<ILibraryDataProvider>();
+                library.GetAllTrackPaths().Returns(new List<string> { streamedPath, stoppedPath });
+                var portProbe = new TcpListener(IPAddress.Loopback, 0);
+                portProbe.Start();
+                var port = ((IPEndPoint)portProbe.LocalEndpoint).Port;
+                portProbe.Stop();
+
+                using (var server = CreateServer(library, provider))
+                {
+                    server.Start(port, new CoreSettings());
+
+                    SendRatingRequest(port, "GET", streamedPath).Should().Contain("200 OK").And.EndWith("\r\n\r\n2.5");
+                    SendRatingRequest(port, "PUT", streamedPath, "?value=4.5")
+                        .Should().Contain("200 OK").And.EndWith("\r\n\r\n4.5");
+                    ratings[streamedPath].Should().Be("4,5");
+                    SendRatingRequest(port, "PUT", streamedPath).Should().Contain("400 Bad Request");
+                    SendRatingRequest(port, "PUT", streamedPath, "?value=6").Should().Contain("400 Bad Request");
+                    SendRatingRequest(port, "PUT", streamedPath, "?value=0")
+                        .Should().Contain("200 OK").And.EndWith("\r\n\r\n0");
+                    SendRatingRequest(port, "PUT", streamedPath, "?value=")
+                        .Should().Contain("200 OK").And.EndWith("\r\n\r\n");
+                    SendRatingRequest(port, "GET", streamedPath).Should().Contain("200 OK").And.EndWith("\r\n\r\n");
+                    SendRatingRequest(port, "GET", stoppedPath).Should().Contain("200 OK").And.EndWith("\r\n\r\n1");
+                }
+
+                commits.Should().Equal(streamedPath, streamedPath, streamedPath);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previousCulture;
+                File.Delete(streamedPath);
+                File.Delete(stoppedPath);
+            }
+        }
+
+        private static string SendRatingRequest(int port, string method, string path, string query = "")
+        {
+            var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(path))
+                .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            var request = Encoding.ASCII.GetBytes(
+                $"{method} /rating/{encoded}{query} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+            using (var client = new TcpClient { ReceiveTimeout = 5000 })
+            {
+                client.Connect(IPAddress.Loopback, port);
+                using (var stream = client.GetStream())
+                using (var reader = new StreamReader(stream, Encoding.ASCII))
+                {
+                    stream.Write(request, 0, request.Length);
+                    return reader.ReadToEnd();
+                }
+            }
         }
 
         [Fact]

@@ -108,6 +108,12 @@ namespace MusicBeePlugin.Providers
         /// <returns>True if successful</returns>
         bool SetNowPlayingRating(string rating);
 
+        /// <summary>Gets the star rating for the supplied MusicBee file path.</summary>
+        string GetTrackRating(string path);
+
+        /// <summary>Saves a star rating for the supplied MusicBee file path. Null clears it.</summary>
+        bool SetTrackRating(string path, float? rating);
+
         // Last.fm Operations
 
         /// <summary>

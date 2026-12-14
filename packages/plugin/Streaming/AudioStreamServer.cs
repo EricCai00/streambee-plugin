@@ -221,6 +221,7 @@ namespace MusicBeePlugin.Streaming
                         const string coverPrefix = "/cover/";
                         const string artistPrefix = "/artist/";
                         const string favoritePrefix = "/favorite/";
+                        const string ratingPrefix = "/rating/";
                         const string playedPrefix = "/played/";
                         var requestPath = request.Target.Split('?')[0];
                         var isAudio = requestPath.StartsWith(audioPrefix, StringComparison.Ordinal);
@@ -228,8 +229,9 @@ namespace MusicBeePlugin.Streaming
                         var isCover = requestPath.StartsWith(coverPrefix, StringComparison.Ordinal);
                         var isArtist = requestPath.StartsWith(artistPrefix, StringComparison.Ordinal);
                         var isFavorite = requestPath.StartsWith(favoritePrefix, StringComparison.Ordinal);
+                        var isRating = requestPath.StartsWith(ratingPrefix, StringComparison.Ordinal);
                         var isPlayed = requestPath.StartsWith(playedPrefix, StringComparison.Ordinal);
-                        if (!isAudio && !isLyrics && !isCover && !isArtist && !isFavorite && !isPlayed)
+                        if (!isAudio && !isLyrics && !isCover && !isArtist && !isFavorite && !isRating && !isPlayed)
                         {
                             WriteError(stream, 404, "Not Found");
                             return;
@@ -237,11 +239,9 @@ namespace MusicBeePlugin.Streaming
 
                         var isRead = string.Equals(request.Method, "GET", StringComparison.Ordinal) ||
                                      string.Equals(request.Method, "HEAD", StringComparison.Ordinal);
-                        var isFavoriteWrite = isFavorite &&
-                                              string.Equals(request.Method, "PUT", StringComparison.Ordinal);
-                        var isPlayedWrite = isPlayed &&
-                                            string.Equals(request.Method, "PUT", StringComparison.Ordinal);
-                        if (!isRead && !isFavoriteWrite && !isPlayedWrite)
+                        var isWrite = (isFavorite || isRating || isPlayed) &&
+                                      string.Equals(request.Method, "PUT", StringComparison.Ordinal);
+                        if (!isRead && !isWrite)
                         {
                             WriteError(stream, 405, "Method Not Allowed", "Allow: GET, HEAD, PUT\r\n");
                             return;
@@ -249,7 +249,7 @@ namespace MusicBeePlugin.Streaming
 
                         var prefix = isAudio ? audioPrefix : isLyrics ? lyricsPrefix :
                             isCover ? coverPrefix : isArtist ? artistPrefix :
-                            isFavorite ? favoritePrefix : playedPrefix;
+                            isFavorite ? favoritePrefix : isRating ? ratingPrefix : playedPrefix;
                         var encoded = requestPath.Substring(prefix.Length);
                         var path = DecodePath(encoded);
                         if (path == null || (!isArtist && !IsLibraryPath(path)))
@@ -268,6 +268,8 @@ namespace MusicBeePlugin.Streaming
                             ServeArtistPicture(stream, request, path);
                         else if (isFavorite)
                             ServeFavorite(stream, request, path);
+                        else if (isRating)
+                            ServeRating(stream, request, path);
                         else
                             ServePlayed(stream, request, path);
                     }
@@ -590,7 +592,39 @@ namespace MusicBeePlugin.Streaming
                 lovedState = _library.IsTrackLoved(path);
             }
 
-            var body = Encoding.ASCII.GetBytes(lovedState ? "loved" : "normal");
+            WriteTrackValue(output, request, lovedState ? "loved" : "normal");
+        }
+
+        private void ServeRating(Stream output, HttpRequest request, string path)
+        {
+            var write = string.Equals(request.Method, "PUT", StringComparison.Ordinal);
+            float? value = null;
+            if (write && (!TryGetQueryValue(request.Target, "value", out var text) ||
+                          !TrackDataProvider.TryParseRating(text, out value)))
+            {
+                WriteError(output, 400, "Bad Request");
+                return;
+            }
+
+            string rating;
+            lock (_apiLock)
+            {
+                if (write && !_track.SetTrackRating(path, value))
+                {
+                    _logger.Warn("Star rating update failed for library path (length {0})", path.Length);
+                    WriteError(output, 500, "Internal Server Error");
+                    return;
+                }
+
+                rating = _track.GetTrackRating(path);
+            }
+
+            WriteTrackValue(output, request, rating);
+        }
+
+        private static void WriteTrackValue(Stream output, HttpRequest request, string value)
+        {
+            var body = Encoding.ASCII.GetBytes(value);
             WriteAscii(output,
                 "HTTP/1.1 200 OK\r\n" +
                 "Connection: close\r\n" +
@@ -631,6 +665,12 @@ namespace MusicBeePlugin.Streaming
         private static bool TryGetBooleanQueryValue(string target, string name, out bool value)
         {
             value = false;
+            return TryGetQueryValue(target, name, out var text) && bool.TryParse(text, out value);
+        }
+
+        private static bool TryGetQueryValue(string target, string name, out string value)
+        {
+            value = null;
             var queryStart = target.IndexOf('?');
             if (queryStart < 0 || queryStart == target.Length - 1)
                 return false;
@@ -639,7 +679,10 @@ namespace MusicBeePlugin.Streaming
             {
                 var parts = item.Split(QueryValueSeparator, 2);
                 if (parts.Length == 2 && string.Equals(parts[0], name, StringComparison.OrdinalIgnoreCase))
-                    return bool.TryParse(parts[1], out value);
+                {
+                    value = parts[1];
+                    return true;
+                }
             }
 
             return false;

@@ -376,57 +376,56 @@ namespace MusicBeePlugin.Providers
 
         #region Rating Operations
 
-        public string GetNowPlayingRating()
+        public string GetNowPlayingRating() => GetTrackRating(_api.NowPlaying_GetFileUrl());
+
+        public bool SetNowPlayingRating(string rating) =>
+            TryParseRating(rating, out var value) && SetTrackRating(_api.NowPlaying_GetFileUrl(), value);
+
+        public string GetTrackRating(string path)
         {
-            var currentTrack = _api.NowPlaying_GetFileUrl();
-            if (string.IsNullOrEmpty(currentTrack))
+            if (string.IsNullOrEmpty(path))
                 return string.Empty;
 
-            var rating = _api.Library_GetFileTag(currentTrack, Plugin.MetaDataType.Rating);
-
-            // Convert decimal separator to dots for consistency
-            var decimalSeparator = Convert.ToChar(CultureInfo.CurrentCulture.NumberFormat
-                .NumberDecimalSeparator, CultureInfo.InvariantCulture);
-            return rating.Replace(decimalSeparator, '.');
+            var rating = _api.Library_GetFileTag(path, Plugin.MetaDataType.Rating) ?? string.Empty;
+            return rating.Replace(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, ".");
         }
 
-        public bool SetNowPlayingRating(string rating)
+        public bool SetTrackRating(string path, float? rating)
         {
-            var currentTrack = _api.NowPlaying_GetFileUrl();
-            if (string.IsNullOrEmpty(currentTrack))
+            if (string.IsNullOrEmpty(path))
                 return false;
 
             try
             {
-                var decimalSeparator = Convert.ToChar(CultureInfo.CurrentCulture
-                    .NumberFormat.NumberDecimalSeparator, CultureInfo.InvariantCulture);
-                rating = rating.Replace('.', decimalSeparator);
+                var value = rating?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
+                if (!_api.Library_SetFileTag(path, Plugin.MetaDataType.Rating, value) ||
+                    !_api.Library_CommitTagsToFile(path))
+                    return false;
 
-                if (!float.TryParse(rating, out var fRating))
-                    fRating = -1;
-
-                // Only set rating if it's valid (0-5) or empty string
-                if ((fRating >= 0 && fRating <= 5) || rating == "")
-                {
-                    var value = rating == ""
-                        ? rating.ToString(CultureInfo.CurrentCulture)
-                        : fRating.ToString(CultureInfo.CurrentCulture);
-
-                    var success = _api.Library_SetFileTag(currentTrack, Plugin.MetaDataType.Rating, value);
-                    if (!success) return false;
-
-                    var commitSuccess = _api.Library_CommitTagsToFile(currentTrack);
-                    _api.Player_GetShowRatingTrack(); // Returns void - refresh UI
-                    _api.MB_RefreshPanels(); // Returns void - refresh UI
-                    return commitSuccess;
-                }
-
-                return false;
+                _api.MB_RefreshPanels?.Invoke();
+                return true;
             }
             catch
             {
                 return false;
             }
+        }
+
+        internal static bool TryParseRating(string text, out float? rating)
+        {
+            rating = null;
+            if (text == string.Empty)
+                return true;
+
+            if (!float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
+                !float.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value))
+                return false;
+
+            if (!(value >= 0 && value <= 5))
+                return false;
+
+            rating = value;
+            return true;
         }
 
         #endregion

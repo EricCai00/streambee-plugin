@@ -4,6 +4,11 @@ Change Log
 
 ## Unreleased
 
+## 2.4.1 - 2026/12/14
+
+### Fixed
+- Lets StreamBee read and save the MusicBee star rating of the exact track streamed to the phone. ([#2](https://github.com/EricCai00/streambee/issues/2))
+
 ## 2.4.0 - 2026/10/23
 
 ### Added
