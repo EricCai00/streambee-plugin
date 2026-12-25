@@ -33,6 +33,7 @@ namespace MusicBeePlugin.Streaming
         private readonly ILyricsPluginProvider _lyricsPlugins;
         private readonly IPluginLogger _logger;
         private readonly object _apiLock;
+        private readonly LibrarySync _sync;
         private readonly ReaderWriterLockSlim _libraryLock = new ReaderWriterLockSlim();
         private HashSet<string> _libraryPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private CancellationTokenSource _cancellation;
@@ -47,7 +48,8 @@ namespace MusicBeePlugin.Streaming
             IPlayerDataProvider player,
             IPluginLogger logger,
             ILyricsPluginProvider lyricsPlugins = null,
-            object apiLock = null)
+            object apiLock = null,
+            LibrarySync sync = null)
         {
             _library = library ?? throw new ArgumentNullException(nameof(library));
             _playlists = playlists ?? throw new ArgumentNullException(nameof(playlists));
@@ -56,6 +58,7 @@ namespace MusicBeePlugin.Streaming
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _lyricsPlugins = lyricsPlugins;
             _apiLock = apiLock ?? new object();
+            _sync = sync;
         }
 
         public void Start(int port, CoreSettings settings)
@@ -213,6 +216,14 @@ namespace MusicBeePlugin.Streaming
                         if (request == null)
                         {
                             WriteError(stream, 400, "Bad Request");
+                            return;
+                        }
+
+                        const string syncPrefix = "/sync/v1/";
+                        if (_sync != null && request.Target.StartsWith(syncPrefix, StringComparison.Ordinal))
+                        {
+                            _sync.Serve(stream, remote.Address, request.Method,
+                                request.Target.Substring(syncPrefix.Length), request.Headers, _logger);
                             return;
                         }
 

@@ -25,6 +25,7 @@ namespace MusicBeePlugin.Host
         private readonly ISystemOperations _system;
         private readonly IPluginLogger _logger;
         private readonly AudioStreamServer _audioStreamServer;
+        private readonly LibrarySync _sync;
         // MusicBee's API is not thread-safe. The Rust FFI callbacks and the
         // app-playback HTTP server must use the same gate, otherwise a tag
         // request can race a library query and affect the wrong current item.
@@ -54,6 +55,7 @@ namespace MusicBeePlugin.Host
                 apiInterfacePointer,
                 storagePath,
                 _logger);
+            _sync = new LibrarySync(api, _apiLock, storageDir);
             _audioStreamServer = new AudioStreamServer(
                 library,
                 playlist,
@@ -61,7 +63,8 @@ namespace MusicBeePlugin.Host
                 player,
                 _logger,
                 lyricsPlugins,
-                _apiLock);
+                _apiLock,
+                _sync);
 
             // Settings are Rust-owned; C# caches only the few the host reads
             // (search source, version, storage path), refreshed from the core
@@ -201,7 +204,17 @@ namespace MusicBeePlugin.Host
         }
 
         /// <summary>Refresh the library and playlist files the stream server may expose.</summary>
-        public void RefreshStreamLibrary() => _audioStreamServer.RefreshLibrary();
+        public void RefreshStreamLibrary()
+        {
+            // A notification may be raised on the UI thread while a client
+            // holds the API gate and waits for MusicBee to finish a write.
+            if (_sync.Writing)
+                System.Threading.Tasks.Task.Run(() => { if (!_disposed) _audioStreamServer.RefreshLibrary(); });
+            else
+                _audioStreamServer.RefreshLibrary();
+        }
+
+        public void LibraryChanged(bool playlistsOnly = false) => _sync.Changed(playlistsOnly);
 
         private static int StreamPort(int commandPort) => commandPort < ushort.MaxValue ? commandPort + 1 : -1;
 

@@ -339,21 +339,25 @@ namespace MusicBeePlugin
                     break;
                 case NotificationType.FileAddedToLibrary:
                 case NotificationType.FileDeleted:
+                    _host.LibraryChanged();
                     coreType = FfiGen.NotificationType.FileAddedToLibrary;
                     _host.RefreshStreamLibrary();
                     break;
                 // Tag edits (artwork included) change cached metadata but do not
                 // change whether a path is allowed by the stream server.
                 case NotificationType.TagsChanged:
+                    _host.LibraryChanged();
                     coreType = FfiGen.NotificationType.FileAddedToLibrary;
                     break;
                 case NotificationType.LibrarySwitched:
+                    _host.LibraryChanged();
                     coreType = FfiGen.NotificationType.LibrarySwitched;
                     _host.RefreshStreamLibrary();
                     break;
                 case NotificationType.PlaylistCreated:
                 case NotificationType.PlaylistUpdated:
                 case NotificationType.PlaylistDeleted:
+                    _host.LibraryChanged(true);
                     _host.RefreshStreamLibrary();
                     return;
                 default:

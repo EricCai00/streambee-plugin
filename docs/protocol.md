@@ -2138,3 +2138,55 @@ MusicBee Remote supports UDP multicast for service discovery on the local networ
 
 Clients can listen for discovery broadcasts to find available MusicBee instances without
 manual configuration. Discovery is a separate UDP path, independent of the TCP command socket.
+
+## Optional library sync HTTP API
+
+Plugin 2.5.0-dev1 adds an independent HTTP interface on the streaming port
+(command port + 1). Probe it separately from protocol 4. An unavailable
+endpoint leaves existing browsing and playback intact.
+
+Send a UTF-8 JSON object using `POST /sync/v1/<route>` with
+`Content-Type: application/json`, `X-StreamBee-Sync: 1` and a byte
+`Content-Length` of 2 to 131072. Chunked bodies and browser requests
+containing `Origin` or `Sec-Fetch-Site` are rejected. Use the local
+application backend from a web UI. Responses are JSON and close the connection.
+
+The normal streaming access controls apply. Sync accepts loopback clients
+by default. Remote clients also require an explicitly provisioned random
+token (32 to 256 characters) in `sync-token.txt` inside the plugin storage
+directory, sent as `Authorization: Bearer <token>`. Keep it out of logs and
+URLs. The HTTP listener does not encrypt tokens or paths. Use a protected
+transport for remote access. No token file is created automatically.
+
+| Route | Request | Response |
+| --- | --- | --- |
+| `status` | `{}` | `protocol` equals `streambee-sync-v1`, plus `session`, `library` and `playlists` revision counters |
+| `snapshot` | `{}` | `revision`, `lists`, `folders`, `fields`, `paths`, `tracks`, `libraryCount` |
+| `playlists` | `{}` | `revision`, `lists`, `folders` |
+| `tags` | `{"path":"..."}` | `tags` maps editable keys to their current string values |
+| `tags` | `{"path":"...","before":{"genre":"Pop"},"changes":{"genre":"Jazz"}}` | `tags` read back after commit |
+| `playlist` | `{"op":"create","folder":"Mix","name":"Travel"}` | `list` for the new playlist. Optional `path` adds a first track |
+| `playlist` | `{"op":"move","url":"...","version":"...","path":"...","index":0,"to":2}` | `list` after mutation. Use `remove` without `to`, or `add` with an optional insertion `index` |
+
+Treat paths and URLs as opaque values from the current server. Each list
+has `url`, `name`, `version`, ordered `files`, `editable` and `automatic`.
+Folder paths are relative to the MusicBee playlist directory and use
+backslashes. Send an explicit empty string for its root. Preserve duplicate
+occurrences. Indices are zero-based in the full `files` array. Both move
+endpoints must be library entries. Other entries keep their slots during
+a move. `undoCreate` takes `url` and `version` and can remove an empty
+playlist originally created empty through this API in this session.
+
+In a snapshot, `tracks[i][j]` is the value for `paths[i]` and `fields[j]`.
+Only the first `libraryCount` paths belong to the library. Never infer
+membership from a playlist or display name. Custom fields depend on MusicBee
+settings. Use the keys returned by `tags` and send only changed fields,
+including their exact previous values. A cleared value is an empty string.
+
+Read a full snapshot on a new session, a library revision change or an
+unknown path. A playlist-only change can use `playlists`. Recheck the status
+after a scan and periodically refresh in case a notification was missed.
+On an error, inspect the JSON `error` code. HTTP 409 includes
+`playlist_conflict` and `tag_conflict`. Refresh before asking the user
+to resolve conflicts. After a lost response or partial failure, read the
+current state before attempting another write.

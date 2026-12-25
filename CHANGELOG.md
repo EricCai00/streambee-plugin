@@ -4,6 +4,11 @@ Change Log
 
 ## Unreleased
 
+## 2.5.0-dev1 - 2026/12/25
+
+### Added
+- Added a versioned HTTP API for playlist folders, creation, membership, ordering and track tags. Writes check library membership and the caller's starting values. LAN access to this API requires a separately configured token.
+
 ## 2.4.1 - 2026/12/14
 
 ### Fixed
